@@ -331,6 +331,32 @@ const DATA_DEPARTEMEN = [
 ];
 
 let aktifUser = null;
+let sedangMenyimpan = false;
+
+/* ============================================================
+   Pembantu tampilan: memakai Notif (notif.js) jika tersedia,
+   dan otomatis kembali ke alert/confirm bawaan jika belum dimuat.
+   ============================================================ */
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+const UI = {
+  sukses(judul, teks) {
+    if (window.Notif) return Notif.success(judul, teks);
+    alert(teks);
+  },
+  gagal(judul, teks) {
+    if (window.Notif) return Notif.error(judul, teks);
+    alert(teks);
+  },
+  async tanya(opsi) {
+    if (window.Notif) return Notif.confirm(opsi);
+    return confirm(opsi.text || opsi.title || 'Lanjutkan?');
+  }
+};
 
 async function kirimKeAppsScript(payload) {
   const res = await fetch(APPS_SCRIPT_URL, {
@@ -371,17 +397,22 @@ async function inisialisasiDashboard() {
     statTahunEl.textContent = tahunEl.value || '2026';
   }
 
-  const jemaatEl = document.getElementById('jemaat');
-  const distrikEl = document.getElementById('distrik');
-  if (aktifUser.jemaat && jemaatEl && !jemaatEl.value) {
-    jemaatEl.value = aktifUser.jemaat;
-  }
-  if (aktifUser.distrik && distrikEl && !distrikEl.value) {
-    distrikEl.value = aktifUser.distrik;
-  }
+  isiIdentitasOtomatis();
 
   bangunTabDepartemen();
   await muatRiwayat();
+}
+
+/* Mengisi jemaat dan distrik dari akun yang login (hanya jika kolomnya masih kosong). */
+function isiIdentitasOtomatis() {
+  const jemaatEl = document.getElementById('jemaat');
+  const distrikEl = document.getElementById('distrik');
+  if (aktifUser && aktifUser.jemaat && jemaatEl && !jemaatEl.value) {
+    jemaatEl.value = aktifUser.jemaat;
+  }
+  if (aktifUser && aktifUser.distrik && distrikEl && !distrikEl.value) {
+    distrikEl.value = aktifUser.distrik;
+  }
 }
 
 function bangunTabDepartemen() {
@@ -441,6 +472,7 @@ if (formLaporan) {
   formLaporan.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!aktifUser) return;
+    if (sedangMenyimpan) return; /* cegah klik ganda saat data masih dikirim */
 
     const dataDepartemen = {};
     DATA_DEPARTEMEN.forEach(dept => {
@@ -467,20 +499,24 @@ if (formLaporan) {
       data_departemen: dataDepartemen
     };
 
+    sedangMenyimpan = true;
     try {
       const result = await kirimKeAppsScript(payload);
       if (result.status !== 'success') {
-        alert('Gagal menyimpan laporan: ' + (result.message || 'Terjadi kesalahan'));
+        UI.gagal('Gagal Menyimpan Laporan', result.message || 'Terjadi kesalahan pada server.');
         return;
       }
 
-      alert('Laporan Triwulan Jemaat berhasil disimpan ke Google Sheets!');
+      UI.sukses('Laporan Berhasil Disimpan', 'Laporan Triwulan Jemaat sudah tersimpan di Google Sheets.');
       e.target.reset();
       document.getElementById('tahun').value = '2026';
       document.getElementById('stat-tahun').textContent = '2026';
+      isiIdentitasOtomatis(); /* jemaat dan distrik terisi kembali setelah form direset */
       await muatRiwayat();
     } catch (err) {
-      alert('Gagal terhubung ke Google Sheets: ' + err.message);
+      UI.gagal('Koneksi Gagal', 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.\n(' + err.message + ')');
+    } finally {
+      sedangMenyimpan = false;
     }
   });
 }
@@ -492,7 +528,7 @@ async function muatRiwayat() {
   try {
     const result = await kirimKeAppsScript({ action: 'riwayat', email: aktifUser.email });
     if (result.status !== 'success') {
-      tbody.innerHTML = `<tr><td colspan="7">Gagal memuat riwayat: ${result.message || 'Error'}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7">Gagal memuat riwayat: ${escapeHtml(result.message || 'Error')}</td></tr>`;
       return;
     }
 
@@ -508,35 +544,54 @@ async function muatRiwayat() {
     tbody.innerHTML = list.map((item, idx) => `
       <tr>
         <td>${idx + 1}</td>
-        <td>${item.jemaat || '-'}</td>
-        <td>${item.distrik || '-'}</td>
-        <td>${item.nama_pendeta || '-'}</td>
-        <td>${item.triwulan || '-'} (${item.tahun || '-'})</td>
+        <td>${escapeHtml(item.jemaat || '-')}</td>
+        <td>${escapeHtml(item.distrik || '-')}</td>
+        <td>${escapeHtml(item.nama_pendeta || '-')}</td>
+        <td>${escapeHtml(item.triwulan || '-')} (${escapeHtml(item.tahun || '-')})</td>
         <td>${item.tanggal ? new Date(item.tanggal).toLocaleDateString('id-ID') : '-'}</td>
-        <td>${item.row ? `<button type="button" class="btn-delete" onclick="hapusLaporan(${item.row})">Hapus</button>` : 'Tersimpan'}</td>
+        <td>${item.row ? `<button type="button" class="btn-delete" onclick="hapusLaporan(${Number(item.row)})">Hapus</button>` : 'Tersimpan'}</td>
       </tr>
     `).join('');
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="7">Gagal memuat riwayat: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7">Gagal memuat riwayat: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
 async function hapusLaporan(row) {
-  if (!confirm('Hapus laporan triwulan ini dari Google Sheets?')) return;
+  const yakin = await UI.tanya({
+    title: 'Hapus laporan ini?',
+    text: 'Laporan triwulan akan dihapus permanen dari Google Sheets dan tidak bisa dikembalikan.',
+    ok: 'Ya, hapus',
+    cancel: 'Batal',
+    danger: true
+  });
+  if (!yakin) return;
+
   try {
     const result = await kirimKeAppsScript({ action: 'hapus_laporan', row });
     if (result.status === 'success') {
       await muatRiwayat();
+      UI.sukses('Laporan Dihapus', 'Laporan triwulan berhasil dihapus dari Google Sheets.');
     } else {
-      alert('Gagal menghapus laporan: ' + (result.message || 'Error'));
+      UI.gagal('Gagal Menghapus Laporan', result.message || 'Terjadi kesalahan pada server.');
     }
   } catch (err) {
-    alert('Gagal terhubung ke Google Sheets: ' + err.message);
+    UI.gagal('Koneksi Gagal', 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.\n(' + err.message + ')');
   }
 }
 
-function keluarAkun() {
-  localStorage.removeItem('dsku_user');
+async function keluarAkun() {
+  const yakin = await UI.tanya({
+    title: 'Keluar dari akun?',
+    text: 'Anda akan keluar dari dashboard dan perlu masuk kembali.',
+    ok: 'Ya, keluar',
+    cancel: 'Batal'
+  });
+  if (!yakin) return;
+  try {
+    localStorage.removeItem('dsku_user');
+    localStorage.removeItem('dsku_aktivitas_terakhir');
+  } catch (e) {}
   window.location.href = 'login.html';
 }
 
@@ -552,3 +607,177 @@ if (inputTahun) {
 if (document.getElementById('form-laporan-triwulan')) {
   inisialisasiDashboard();
 }
+
+/* ============================================================
+   AUTO LOGOUT: keluar paksa jika tidak ada aktivitas
+   ============================================================ */
+(function () {
+  if (!document.getElementById('form-laporan-triwulan')) return;
+
+  var BATAS_IDLE_MS = 15 * 60 * 1000;   // 15 menit tanpa aktivitas -> keluar
+  var PERINGATAN_MS = 60 * 1000;        // peringatan muncul 60 detik sebelum keluar
+  var KUNCI_AKTIVITAS = 'dsku_aktivitas_terakhir';
+  var IKON_JAM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  var peringatanEl = null;
+  var teksHitungEl = null;
+  var sedangKeluar = false;
+  var terakhirCatat = 0;
+
+  function ke_login() {
+    window.location.href = 'login.html';
+  }
+
+  function ambilAktivitas() {
+    var v = parseInt(localStorage.getItem(KUNCI_AKTIVITAS), 10);
+    return isNaN(v) ? Date.now() : v;
+  }
+
+  function catatAktivitas() {
+    if (peringatanEl || sedangKeluar) return; /* saat peringatan tampil, hanya tombol yang boleh memperpanjang sesi */
+    var now = Date.now();
+    if (now - terakhirCatat < 1000) return;   /* batasi tulis ke storage 1x per detik */
+    terakhirCatat = now;
+    try { localStorage.setItem(KUNCI_AKTIVITAS, String(now)); } catch (e) {}
+  }
+
+  /* Pembuat modal kecil, memakai gaya dari notif.js */
+  function buatModal(opsi) {
+    var ov = document.createElement('div');
+    ov.className = 'ntf-ov';
+    var md = document.createElement('div');
+    md.className = 'ntf-md';
+    md.setAttribute('role', 'alertdialog');
+    md.setAttribute('aria-modal', 'true');
+
+    var ic = document.createElement('div');
+    ic.className = 'ntf-ic ' + opsi.type;
+    ic.innerHTML = IKON_JAM;
+    md.appendChild(ic);
+
+    var h = document.createElement('h3');
+    h.className = 'ntf-tt';
+    h.textContent = opsi.title;
+    md.appendChild(h);
+
+    var p = document.createElement('p');
+    p.className = 'ntf-tx';
+    p.textContent = opsi.text;
+    md.appendChild(p);
+
+    var ac = document.createElement('div');
+    ac.className = 'ntf-ac';
+    opsi.tombol.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ntf-bt ' + t.kelas;
+      b.textContent = t.label;
+      b.addEventListener('click', t.aksi);
+      ac.appendChild(b);
+    });
+    md.appendChild(ac);
+    ov.appendChild(md);
+    document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add('show'); });
+
+    var tombolUtama = ac.querySelector('.ok');
+    if (tombolUtama) tombolUtama.focus();
+    return { overlay: ov, teks: p };
+  }
+
+  function tutupPeringatan() {
+    if (peringatanEl) {
+      peringatanEl.remove();
+      peringatanEl = null;
+      teksHitungEl = null;
+    }
+  }
+
+  function lanjutkanSesi() {
+    tutupPeringatan();
+    terakhirCatat = 0;
+    catatAktivitas();
+  }
+
+  function keluarSekarang() {
+    try { localStorage.removeItem('dsku_user'); localStorage.removeItem(KUNCI_AKTIVITAS); } catch (e) {}
+    ke_login();
+  }
+
+  function tampilPeringatan() {
+    if (peringatanEl || sedangKeluar) return;
+    if (!window.Notif) {
+      /* notif.js tidak termuat: tetap jalan tanpa dialog, akan keluar otomatis saat batas tercapai */
+      return;
+    }
+    var m = buatModal({
+      type: 'warning',
+      title: 'Sesi Akan Berakhir',
+      text: '',
+      tombol: [
+        { label: 'Keluar Sekarang', kelas: 'cancel', aksi: keluarSekarang },
+        { label: 'Tetap Masuk', kelas: 'ok', aksi: lanjutkanSesi }
+      ]
+    });
+    peringatanEl = m.overlay;
+    teksHitungEl = m.teks;
+  }
+
+  function paksaKeluar() {
+    if (sedangKeluar) return;
+    sedangKeluar = true;
+    tutupPeringatan();
+    try {
+      localStorage.removeItem('dsku_user');
+      localStorage.removeItem(KUNCI_AKTIVITAS);
+      sessionStorage.setItem('dsku_sesi_berakhir', '1');
+    } catch (e) {}
+
+    if (!window.Notif) { alert('Sesi Anda berakhir karena tidak ada aktivitas. Silakan masuk kembali.'); ke_login(); return; }
+
+    buatModal({
+      type: 'error',
+      title: 'Sesi Berakhir',
+      text: 'Anda otomatis keluar karena terlalu lama tidak ada aktivitas. Demi keamanan data, silakan masuk kembali.',
+      tombol: [{ label: 'Masuk Kembali', kelas: 'ok', aksi: ke_login }]
+    });
+    setTimeout(ke_login, 15000); /* jika tidak diklik, tetap diarahkan ke login */
+  }
+
+  function periksa() {
+    if (sedangKeluar) return;
+
+    /* sudah keluar dari tab lain */
+    if (!localStorage.getItem('dsku_user')) { ke_login(); return; }
+
+    var idle = Date.now() - ambilAktivitas();
+
+    if (idle >= BATAS_IDLE_MS) {
+      paksaKeluar();
+    } else if (idle >= BATAS_IDLE_MS - PERINGATAN_MS) {
+      tampilPeringatan();
+      if (teksHitungEl) {
+        var sisa = Math.max(0, Math.ceil((BATAS_IDLE_MS - idle) / 1000));
+        teksHitungEl.textContent = 'Tidak ada aktivitas terdeteksi. Anda akan keluar otomatis dalam ' + sisa + ' detik.';
+      }
+    } else if (peringatanEl) {
+      tutupPeringatan(); /* tab lain sudah aktif kembali */
+    }
+  }
+
+  ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click', 'input', 'change'].forEach(function (ev) {
+    document.addEventListener(ev, catatAktivitas, { passive: true, capture: true });
+  });
+
+  /* saat tab kembali dibuka (misal setelah komputer tidur), langsung cek ulang */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') periksa();
+  });
+
+  /* mulai hitung dari saat halaman dibuka, kecuali sudah ada catatan sebelumnya */
+  if (!localStorage.getItem(KUNCI_AKTIVITAS)) {
+    try { localStorage.setItem(KUNCI_AKTIVITAS, String(Date.now())); } catch (e) {}
+  }
+  setInterval(periksa, 1000);
+  periksa();
+})();
