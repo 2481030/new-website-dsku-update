@@ -614,8 +614,8 @@ if (document.getElementById('form-laporan-triwulan')) {
 (function () {
   if (!document.getElementById('form-laporan-triwulan')) return;
 
-  var BATAS_IDLE_MS = 15 * 60 * 1000;   // 15 menit tanpa aktivitas -> keluar
-  var PERINGATAN_MS = 60 * 1000;        // peringatan muncul 60 detik sebelum keluar
+  var BATAS_IDLE_MS = 5 * 60 * 1000;   // 15 menit tanpa aktivitas -> keluar
+  var PERINGATAN_MS = 30 * 1000;        // peringatan muncul 60 detik sebelum keluar
   var KUNCI_AKTIVITAS = 'dsku_aktivitas_terakhir';
   var IKON_JAM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 
