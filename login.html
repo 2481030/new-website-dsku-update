@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Pengisi Laporan Triwulan - DSKU</title>
+  <link rel="icon" href="images/dsku.png" type="image/png" />
+  <style>
+    :root {
+      --brown: #744e30;
+      --brown-dark: #5c3d24;
+      --brown-soft: #f6efe9;
+      --text: #2b2118;
+      --muted: #8a7a6c;
+      --line: #e9e1d9;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 36px 30px 28px;
+      box-shadow: 0 20px 50px rgba(92, 61, 36, 0.12);
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    /* Foto profil / logo DSKU */
+    .logo {
+      width: 96px; height: 96px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--brown-soft);
+      box-shadow: 0 8px 22px rgba(116, 78, 48, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .logo img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .logo.fallback {
+      background: linear-gradient(135deg, var(--brown), #a77a52);
+      color: #fff; font-weight: 800; font-size: 18px; letter-spacing: 1px;
+      border-color: transparent;
+    }
+
+    h2 { margin: 0 0 6px; text-align: center; color: var(--brown-dark); font-size: 22px; }
+    .subtitle { margin: 0 0 24px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* Tabs dengan indikator geser */
+    .tabs {
+      position: relative;
+      display: flex;
+      background: var(--brown-soft);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 22px;
+    }
+    .tab-indicator {
+      position: absolute;
+      top: 4px; bottom: 4px; left: 4px;
+      width: calc(50% - 4px);
+      background: #fff;
+      border-radius: 9px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      transition: transform .35s cubic-bezier(.65,.05,.36,1);
+    }
+    .tabs.register .tab-indicator { transform: translateX(100%); }
+    .tab-btn {
+      position: relative; z-index: 1;
+      flex: 1; padding: 10px;
+      background: none; border: none;
+      font-size: 14px; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+      transition: color .3s;
+    }
+    .tab-btn.active { color: var(--brown-dark); }
+
+    /* Form + animasi geser */
+    #auth-form.slide-from-right { animation: fromRight .4s ease; }
+    #auth-form.slide-from-left  { animation: fromLeft .4s ease; }
+    @keyframes fromRight { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+    @keyframes fromLeft  { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fcfaf8;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+    input:focus {
+      border-color: var(--brown);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(116, 78, 48, 0.12);
+    }
+    .btn-submit {
+      width: 100%;
+      padding: 13px;
+      margin-top: 4px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brown), var(--brown-dark));
+      color: #fff;
+      font-size: 15px; font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(116, 78, 48, 0.28);
+      transition: transform .15s, box-shadow .2s;
+    }
+    .btn-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(116, 78, 48, 0.35); }
+    .btn-submit:active:not(:disabled) { transform: translateY(0); }
+    .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .switch-text { margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+    .switch-text a { color: var(--brown); font-weight: 700; cursor: pointer; text-decoration: none; }
+    .switch-text a:hover { text-decoration: underline; }
+
+    .swipe-hint { margin-top: 10px; text-align: center; font-size: 11px; color: #b8aa9c; }
+
+    .msg { font-size: 13px; margin-top: 12px; text-align: center; min-height: 16px; }
+    .error { color: #d93025; }
+    .success { color: #2e7d32; }
+
+    .back-link {
+      display: block; margin-top: 14px; text-align: center;
+      font-size: 13px; color: var(--brown); text-decoration: none;
+    }
+    .back-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="logo" id="logo">
+      <img src="images/dsku.png" alt="Logo DSKU" onerror="var l=document.getElementById('logo');l.classList.add('fallback');l.textContent='DSKU';" />
+    </div>
+    <h2>Portal Laporan Jemaat DSKU</h2>
+    <p class="subtitle">Laporan Triwulan Pelayanan Jemaat<br>Daerah Sumatera Kawasan Utara</p>
+
+    <div class="tabs" id="tabs">
+      <div class="tab-indicator"></div>
+      <button type="button" class="tab-btn active" id="tab-login" onclick="switchMode('login')">Masuk Pengisi</button>
+      <button type="button" class="tab-btn" id="tab-register" onclick="switchMode('register')">Daftar Akun</button>
+    </div>
+
+    <form id="auth-form">
+      <input type="text" id="nama_user" placeholder="Nama Lengkap / Jemaat" style="display:none;" />
+      <input type="email" id="email" placeholder="Email Pengisi Laporan" required />
+      <input type="password" id="password" placeholder="Password (minimal 6 karakter)" required />
+      <button type="submit" class="btn-submit" id="btn-submit">Masuk ke Form Laporan</button>
+    </form>
+
+    <p class="switch-text" id="switch-text">
+      Belum punya akun? <a onclick="switchMode('register')">Daftar sekarang</a>
+    </p>
+    <div class="swipe-hint">↔ Geser kartu untuk pindah Masuk / Daftar</div>
+
+    <div id="auth-msg" class="msg"></div>
+    <a href="index.html" class="back-link">← Kembali ke Beranda DSKU</a>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz8C5e0-VlZT2FFTjvhl4oTytm87qodRaAtC94LQ6KamUs25yeuE-tsaUBHdDupXb284g/exec';
+
+    if (localStorage.getItem('dsku_user')) {
+      window.location.href = 'dashboard.html';
+    }
+
+    (function () {
+      let currentMode = 'login';
+      const msgEl = document.getElementById('auth-msg');
+      const namaInput = document.getElementById('nama_user');
+      const emailInput = document.getElementById('email');
+      const passInput = document.getElementById('password');
+      const btnSubmit = document.getElementById('btn-submit');
+      const authForm = document.getElementById('auth-form');
+
+      function setMsg(text, type) {
+        msgEl.textContent = text || '';
+        msgEl.className = 'msg' + (type ? ' ' + type : '');
+      }
+
+      window.switchMode = function (mode) {
+        if (mode !== 'login' && mode !== 'register') return;
+        const direction = mode === 'register' ? 'right' : 'left';
+        const changed = mode !== currentMode;
+        currentMode = mode;
+
+        const isRegister = mode === 'register';
+        namaInput.required = isRegister;
+        namaInput.style.display = isRegister ? 'block' : 'none';
+        document.getElementById('tabs').classList.toggle('register', isRegister);
+        document.getElementById('tab-login').classList.toggle('active', !isRegister);
+        document.getElementById('tab-register').classList.toggle('active', isRegister);
+        btnSubmit.textContent = isRegister ? 'Daftar Akun Baru' : 'Masuk ke Form Laporan';
+        document.getElementById('switch-text').innerHTML = isRegister
+          ? 'Sudah punya akun? <a onclick="switchMode(\'login\')">Masuk di sini</a>'
+          : 'Belum punya akun? <a onclick="switchMode(\'register\')">Daftar sekarang</a>';
+        setMsg('', '');
+
+        if (changed) {
+          authForm.classList.remove('slide-from-right', 'slide-from-left');
+          void authForm.offsetWidth;
+          authForm.classList.add(direction === 'right' ? 'slide-from-right' : 'slide-from-left');
+        }
+      };
+
+      authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setMsg('', '');
+
+        const nama = namaInput.value.trim();
+        const email = emailInput.value.trim();
+        const password = passInput.value.trim();
+
+        if (password.length < 6) {
+          setMsg('Password minimal 6 karakter.', 'error');
+          return;
+        }
+
+        if (currentMode === 'register' && !nama) {
+          setMsg('Silakan isi Nama Lengkap / Jemaat terlebih dahulu.', 'error');
+          return;
+        }
+
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = currentMode === 'register' ? 'Mendaftarkan akun...' : 'Memeriksa akun...';
+
+        try {
+          const payload = currentMode === 'register'
+            ? { action: 'register', nama, email, password }
+            : { action: 'login', email, password };
+
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          const result = await res.json();
+
+          if (result.status === 'success') {
+            if (currentMode === 'register') {
+              setMsg(result.message || 'Akun berhasil didaftarkan. Silakan masuk.', 'success');
+              passInput.value = '';
+              window.switchMode('login');
+            } else {
+              localStorage.setItem('dsku_user', JSON.stringify(result.user || { nama: nama || email, email }));
+              setMsg('Login berhasil, membuka dashboard...', 'success');
+              window.location.href = 'dashboard.html';
+            }
+          } else {
+            setMsg(result.message || 'Autentikasi gagal.', 'error');
+          }
+        } catch (err) {
+          setMsg('Gagal terhubung ke Google Sheets: ' + err.message, 'error');
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = currentMode === 'register' ? 'Daftar Akun Baru' : 'Masuk ke Form Laporan';
+        }
+      });
+
+      // Geser (swipe) kiri/kanan pada layar sentuh
+      const card = document.getElementById('card');
+      let startX = 0, startY = 0;
+      card.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      card.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+          window.switchMode(dx < 0 ? 'register' : 'login');
+        }
+      }, { passive: true });
+
+      // Dukungan geser dengan mouse (desktop)
+      let mouseDown = false;
+      card.addEventListener('mousedown', e => { mouseDown = true; startX = e.clientX; });
+      window.addEventListener('mouseup', e => {
+        if (!mouseDown) return;
+        mouseDown = false;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 90 && !['INPUT', 'BUTTON'].includes(e.target.tagName)) {
+          window.switchMode(dx < 0 ? 'register' : 'login');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
