@@ -717,12 +717,12 @@ body.view-pengaturan .btn-kembali{display:inline-block}
         <!-- Keamanan -->
         <div class="set-box">
           <h3>Keamanan Sesi</h3>
-          <p>Kelola sesi login akun Anda di perangkat ini.</p>
+          <p>Kelola sesi login akun Anda di berbagai perangkat.</p>
           <div class="set-row">
-            <div><b>Hapus sesi login di perangkat ini</b><small>Anda harus login ulang untuk masuk kembali</small></div>
+            <div><b>Keluar dari semua perangkat</b><small>Akhiri semua sesi login, termasuk perangkat ini</small></div>
           </div>
           <div class="set-actions">
-            <button type="button" class="btn-set danger" id="btn-keluar-semua">Hapus Sesi &amp; Keluar</button>
+            <button type="button" class="btn-set danger" id="btn-keluar-semua">Keluar dari Semua Perangkat</button>
           </div>
         </div>
 
@@ -790,47 +790,39 @@ body.view-pengaturan .btn-kembali{display:inline-block}
 })();
 </script>
 
-<!-- ============ SCRIPT FITUR PENGATURAN (versi Apps Script / Google Sheets, menggantikan versi Supabase) ============ -->
+<!-- ============ TAMBAHAN BARU: SCRIPT FITUR PENGATURAN (berdiri sendiri, tidak mengubah dashboard.js) ============ -->
 <script>
 (function(){
   'use strict';
 
+  /* Jika client Supabase di dashboard.js tidak terdeteksi otomatis,
+     isi dua nilai ini dengan URL & anon key yang sama seperti di dashboard.js. */
+  var CFG = { url: '', key: '' };
+
   var PREF_KEY = 'dsku_pengaturan';
-  var SESSION_KEY = 'dsku_user';
   var root = document.documentElement;
   var $ = function(id){ return document.getElementById(id); };
 
-  /* ---------- Sesi login (disimpan dashboard.js / login.html di localStorage) ---------- */
-  function bacaSesi(){
-    try {
-      var raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      var o;
-      try { o = JSON.parse(raw); } catch(e){ o = raw; }
-      if (typeof o === 'string') o = { email: o };
-      return (o && o.email) ? o : null;
-    } catch(e){ return null; }
-  }
-  function simpanSesi(o){
-    try { localStorage.setItem(SESSION_KEY, JSON.stringify(o)); } catch(e){}
-  }
-
-  /* ---------- Panggilan ke Apps Script ---------- */
-  function urlScript(){
-    try { if (typeof APPS_SCRIPT_URL !== 'undefined' && APPS_SCRIPT_URL) return APPS_SCRIPT_URL; } catch(e){}
-    return '';
-  }
-  function kirim(payload){
-    var url = urlScript();
-    if (!url) return Promise.reject(new Error('URL Apps Script belum terbaca. Pastikan dashboard.js dimuat.'));
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    }).then(function(r){
-      if (!r.ok) throw new Error('Server membalas status ' + r.status + '.');
-      return r.json();
-    });
+  /* ---------- Cari client Supabase milik dashboard.js ---------- */
+  var cached = null;
+  function punyaAuth(c){ return c && typeof c === 'object' && c.auth && typeof c.auth.getUser === 'function'; }
+  function getClient(){
+    if (cached) return cached;
+    var c = null;
+    try { if (!c && typeof supabase !== 'undefined' && punyaAuth(supabase)) c = supabase; } catch(e){}
+    try { if (!c && typeof supabaseClient !== 'undefined' && punyaAuth(supabaseClient)) c = supabaseClient; } catch(e){}
+    try { if (!c && typeof _supabase !== 'undefined' && punyaAuth(_supabase)) c = _supabase; } catch(e){}
+    try { if (!c && typeof supabaseDb !== 'undefined' && punyaAuth(supabaseDb)) c = supabaseDb; } catch(e){}
+    try { if (!c && typeof sb !== 'undefined' && punyaAuth(sb)) c = sb; } catch(e){}
+    try { if (!c && typeof db !== 'undefined' && punyaAuth(db)) c = db; } catch(e){}
+    try { if (!c && typeof client !== 'undefined' && punyaAuth(client)) c = client; } catch(e){}
+    try { if (!c && typeof sbClient !== 'undefined' && punyaAuth(sbClient)) c = sbClient; } catch(e){}
+    if (!c && punyaAuth(window.supabase)) c = window.supabase;
+    if (!c && window.supabase && typeof window.supabase.createClient === 'function' && CFG.url && CFG.key){
+      c = window.supabase.createClient(CFG.url, CFG.key);
+    }
+    cached = c;
+    return c;
   }
 
   /* ---------- Preferensi tampilan ---------- */
@@ -924,42 +916,33 @@ body.view-pengaturan .btn-kembali{display:inline-block}
   $('set-pw-baru').addEventListener('input', perbaruiKekuatan);
   $('set-pw-konfirmasi').addEventListener('input', perbaruiCocok);
 
-  /* ---------- Muat data akun (dari sesi Apps Script) ---------- */
+  /* ---------- Muat data akun ---------- */
   function format(tgl){
     if (!tgl) return '-';
     var d = new Date(tgl);
     if (isNaN(d)) return '-';
     return d.toLocaleString('id-ID', { day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
   }
-  /* Bentuk objek user dibuat sama seperti sebelumnya agar fitur lain (banner, draf) tetap jalan */
-  function bentukUser(s){
-    if (!s || !s.email) return null;
-    return {
-      id: String(s.email).toLowerCase(),
-      email: s.email,
-      user_metadata: { full_name: s.nama || '', nama: s.nama || '' },
-      created_at: s.created_at || null,
-      last_sign_in_at: s.last_login || null
-    };
-  }
+  var userSaatIni = null;
   function kabarUser(u){
     window.__dskuUser = u || null;
     document.dispatchEvent(new CustomEvent('dsku:user', { detail: { user: u || null } }));
   }
   function kabarPref(){ document.dispatchEvent(new CustomEvent('dsku:pref')); }
-
   function muatAkun(){
-    var s = bacaSesi();
-    if (!s){
-      $('set-email').value = 'Belum login';
-      kabarUser(null);
-      return;
-    }
-    $('set-email').value = s.email;
-    $('set-nama').value = s.nama || '';
-    $('set-dibuat').textContent = format(s.created_at);
-    $('set-login').textContent = format(s.last_login);
-    kabarUser(bentukUser(s));
+    var c = getClient();
+    if (!c){ $('set-email').value = 'Tidak terhubung ke database'; kabarUser(null); return; }
+    c.auth.getUser().then(function(res){
+      var u = res && res.data && res.data.user;
+      if (!u){ $('set-email').value = 'Belum login'; kabarUser(null); return; }
+      userSaatIni = u;
+      kabarUser(u);
+      $('set-email').value = u.email || '-';
+      var md = u.user_metadata || {};
+      $('set-nama').value = md.full_name || md.nama || '';
+      $('set-dibuat').textContent = format(u.created_at);
+      $('set-login').textContent = format(u.last_sign_in_at);
+    }).catch(function(){ $('set-email').value = 'Gagal memuat akun'; kabarUser(null); });
   }
 
   /* ---------- Ubah password ---------- */
@@ -979,19 +962,24 @@ body.view-pengaturan .btn-kembali{display:inline-block}
     if (baru !== konf){ alert('Konfirmasi password tidak sama dengan password baru.'); return; }
     if (baru === lama){ alert('Password baru tidak boleh sama dengan password saat ini.'); return; }
 
-    var s = bacaSesi();
-    if (!s){ alert('Sesi login tidak ditemukan. Silakan login ulang.'); return; }
+    var c = getClient();
+    if (!c){ alert('Gagal terhubung ke database. Isi CFG.url dan CFG.key pada script pengaturan.'); return; }
 
     sibuk = true; atur(btn, 'Memproses...', true);
     try {
-      var res = await kirim({
-        action: 'ganti_password',
-        email: s.email,
-        password_lama: lama,
-        password_baru: baru
-      });
-      if (!res || res.status !== 'success'){
-        alert((res && res.message) ? res.message : 'Gagal mengubah password.');
+      var g = await c.auth.getUser();
+      var u = g && g.data && g.data.user;
+      if (!u || !u.email){ alert('Sesi login tidak ditemukan. Silakan login ulang.'); return; }
+
+      /* Verifikasi password lama */
+      var cek = await c.auth.signInWithPassword({ email: u.email, password: lama });
+      if (cek.error){ alert('Password saat ini salah.'); return; }
+
+      var up = await c.auth.updateUser({ password: baru });
+      if (up.error){
+        var m = (up.error.message || '').toLowerCase();
+        if (m.indexOf('different') > -1 || m.indexOf('same') > -1) alert('Password baru tidak boleh sama dengan password saat ini.');
+        else alert('Gagal mengubah password: ' + up.error.message);
         return;
       }
       ['set-pw-lama','set-pw-baru','set-pw-konfirmasi'].forEach(function(id){ $(id).value = ''; });
@@ -999,7 +987,7 @@ body.view-pengaturan .btn-kembali{display:inline-block}
       perbaruiKekuatan();
       alert('Password berhasil diubah.');
     } catch(err){
-      alert('Gagal terhubung ke database. ' + (err && err.message ? err.message : ''));
+      alert('Gagal mengubah password: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
     } finally {
       sibuk = false; atur(btn, 'Simpan Password Baru', false);
     }
@@ -1011,23 +999,16 @@ body.view-pengaturan .btn-kembali{display:inline-block}
     var btn = this;
     var nama = $('set-nama').value.trim();
     if (!nama){ alert('Harap isi nama tampilan.'); return; }
-    var s = bacaSesi();
-    if (!s){ alert('Sesi login tidak ditemukan. Silakan login ulang.'); return; }
-
+    var c = getClient();
+    if (!c){ alert('Gagal terhubung ke database.'); return; }
     sibuk = true; atur(btn, 'Menyimpan...', true);
     try {
-      /* jemaat & distrik tidak dikirim, sehingga nilai lama di Sheets tidak tertimpa */
-      var res = await kirim({ action: 'update_profil', email: s.email, nama: nama });
-      if (!res || res.status !== 'success'){
-        alert((res && res.message) ? res.message : 'Gagal menyimpan profil.');
-        return;
-      }
-      var baru = Object.assign({}, s, res.user || {}, { nama: nama });
-      simpanSesi(baru);
-      kabarUser(bentukUser(baru));
+      var up = await c.auth.updateUser({ data: { full_name: nama } });
+      if (up.error){ alert('Gagal menyimpan profil: ' + up.error.message); return; }
+      kabarUser((up.data && up.data.user) ? up.data.user : userSaatIni);
       alert('Profil berhasil disimpan.');
     } catch(err){
-      alert('Gagal terhubung ke database. ' + (err && err.message ? err.message : ''));
+      alert('Gagal menyimpan profil: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
     } finally {
       sibuk = false; atur(btn, 'Simpan Profil', false);
     }
@@ -1061,19 +1042,24 @@ body.view-pengaturan .btn-kembali{display:inline-block}
     alert('Pengaturan tampilan berhasil dikembalikan ke bawaan.');
   });
 
-  /* ---------- Hapus sesi & keluar (Apps Script tidak punya sesi server, jadi sesi dihapus di perangkat ini) ---------- */
-  $('btn-keluar-semua').addEventListener('click', function(){
-    if (!confirm('Keluar dan hapus sesi login di perangkat ini? Anda harus login ulang.')) return;
+  /* ---------- Keluar dari semua perangkat ---------- */
+  $('btn-keluar-semua').addEventListener('click', async function(){
+    if (!confirm('Keluar dari semua perangkat? Anda harus login ulang di setiap perangkat.')) return;
+    var c = getClient();
+    if (!c){ alert('Gagal terhubung ke database.'); return; }
     try {
-      if (typeof keluarAkun === 'function'){ keluarAkun(); return; }
-    } catch(e){}
-    try { localStorage.removeItem(SESSION_KEY); } catch(e){}
-    window.location.href = 'login.html';
+      var r = await c.auth.signOut({ scope: 'global' });
+      if (r && r.error){ alert('Gagal keluar dari semua perangkat: ' + r.error.message); return; }
+      window.location.reload();
+    } catch(err){
+      alert('Gagal keluar dari semua perangkat: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
+    }
   });
 
   /* ---------- Init ---------- */
   tampilkanPref(pref);
   perbaruiKekuatan();
+  /* dashboard.js mungkin baru membuat client setelah halaman siap */
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', muatAkun);
   else muatAkun();
 })();
