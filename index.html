@@ -1264,6 +1264,57 @@ img, video, iframe, svg { max-width: 100%; }
 }
 </style>
 
+<!-- ═══ VIDEO YOUTUBE SEBAGAI BACKGROUND HERO ═══ -->
+<style id="hero-video-bg">
+    /* Pembungkus video: mengisi seluruh area hero, berada di belakang konten */
+    .hero-has-video { overflow: hidden; }
+    .yt-bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background: #000;
+        container-type: size;
+    }
+    /* Ukuran cadangan untuk browser lama (rasio 16:9, selalu menutup penuh) */
+    .yt-bg iframe {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100vw;
+        height: 56.25vw;
+        min-width: 177.78vh;
+        min-height: 100vh;
+        transform: translate(-50%, -50%);
+        border: 0;
+    }
+    /* Ukuran presisi mengikuti tinggi hero (browser modern) */
+    @supports (width: 1cqw) {
+        .yt-bg iframe {
+            width: max(100cqw, 177.78cqh);
+            height: max(100cqh, 56.25cqw);
+            min-width: 0;
+            min-height: 0;
+        }
+    }
+    /* Lapisan gelap agar teks putih tetap terbaca */
+    .yt-bg::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(0,0,0,.50) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.65) 100%);
+    }
+    /* Logo besar & dekorasi gelap disembunyikan agar tidak menimpa video */
+    .hero-has-video .hero-logo-bg,
+    .hero-has-video .dsku-deco { display: none !important; }
+
+    /* Hormati pengguna yang mematikan animasi: tampilkan latar gradien saja */
+    @media (prefers-reduced-motion: reduce) {
+        .yt-bg iframe { display: none; }
+    }
+</style>
+
 </head>
 
 <body class="text-gray-900 font-sans antialiased overflow-x-hidden selection:bg-brand-amber selection:text-white">
@@ -1354,13 +1405,24 @@ img, video, iframe, svg { max-width: 100%; }
     </header>
 
     <!-- ════ HERO ════ -->
-    <main id="main-content" class="hero-bg grid-bg relative min-h-screen flex items-center pt-24 pb-20">
+    <main id="main-content" class="hero-bg hero-has-video grid-bg relative min-h-screen flex items-center pt-24 pb-20">
+
+        <!-- VIDEO YOUTUBE (latar belakang): https://youtu.be/TrFUkBY2dmk -->
+        <div class="yt-bg" aria-hidden="true">
+            <iframe id="hero-yt"
+                src="https://www.youtube-nocookie.com/embed/TrFUkBY2dmk?autoplay=1&mute=1&controls=0&loop=1&playlist=TrFUkBY2dmk&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&fs=0&enablejsapi=1"
+                allow="autoplay; encrypted-media"
+                referrerpolicy="strict-origin-when-cross-origin"
+                tabindex="-1"
+                title="Video latar Pemuda Advent DSKU"></iframe>
+        </div>
+
         <!-- Decorative orbs -->
         <div class="absolute top-1/4 right-1/4 w-96 h-96 bg-amber-400/20 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute bottom-1/4 left-1/4 w-64 h-64 bg-red-600/15 rounded-full blur-3xl pointer-events-none"></div>
 
         <!-- Logo Putih Background -->
-        <div class="absolute top-1/2 right-[5%] -translate-y-1/2 w-[80vw] md:w-[70vw] z-0 opacity-10 md:opacity-20 pointer-events-none mix-blend-screen">
+        <div class="hero-logo-bg absolute top-1/2 right-[5%] -translate-y-1/2 w-[80vw] md:w-[70vw] z-0 opacity-10 md:opacity-20 pointer-events-none mix-blend-screen">
             <img src="images/putih.logo.png" alt="" class="w-full h-auto object-contain">
         </div>
 
@@ -2523,6 +2585,25 @@ img, video, iframe, svg { max-width: 100%; }
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') closeAll(null);
     });
+})();
+</script>
+
+<!-- Video hero: jeda saat hero keluar layar, putar lagi saat terlihat (hemat baterai & kuota) -->
+<script id="hero-video-control">
+(function () {
+    var frame = document.getElementById('hero-yt');
+    var hero = document.getElementById('main-content');
+    if (!frame || !hero || !('IntersectionObserver' in window)) return;
+
+    function kirim(fn) {
+        try {
+            frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: fn, args: '' }), '*');
+        } catch (e) {}
+    }
+
+    new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { kirim(e.isIntersecting ? 'playVideo' : 'pauseVideo'); });
+    }, { threshold: 0.05 }).observe(hero);
 })();
 </script>
 
