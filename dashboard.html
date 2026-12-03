@@ -273,6 +273,169 @@ tbody tr:hover{background:#fbf7f2}
 @media(max-width:700px){.row-item{grid-template-columns:38px 1fr}.item-input{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
+
+<!-- ============ TAMBAHAN BARU: STYLE FITUR PENGATURAN (tidak mengubah style di atas) ============ -->
+<style>
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.set-box{border:1px solid var(--line);border-radius:14px;padding:18px;background:#fdfbf8}
+.set-box h3{margin:0 0 4px;font-size:.98rem;font-weight:800;color:var(--brown)}
+.set-box>p{margin:0 0 14px;font-size:.82rem;color:var(--muted)}
+.set-box .field{margin-bottom:12px}
+.set-box .field input[readonly]{background:#f1ece5;color:var(--muted);cursor:not-allowed}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:62px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--brown);font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;padding:6px 8px;border-radius:8px}
+.pw-toggle:hover{background:#f6efe7}
+.pw-meter{height:6px;border-radius:6px;background:#efe8df;overflow:hidden;margin-top:8px}
+.pw-meter i{display:block;height:100%;width:0;border-radius:6px;background:var(--bad);transition:width .25s,background .25s}
+.pw-hint{display:block;margin-top:5px;font-size:.78rem;color:var(--muted)}
+.pw-rules{margin:8px 0 0;padding:0;list-style:none;font-size:.78rem;color:var(--muted);display:grid;gap:2px}
+.pw-rules li::before{content:"○ ";color:#b9ab9b}
+.pw-rules li.ok{color:var(--ok)}
+.pw-rules li.ok::before{content:"● ";color:var(--ok)}
+.btn-set{background:var(--brown);color:#fff;border:0;padding:10px 20px;border-radius:10px;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .2s,transform .15s;box-shadow:0 10px 20px -14px var(--brown)}
+.btn-set:hover{background:#5c2c13;transform:translateY(-1px)}
+.btn-set:disabled{opacity:.6;cursor:wait;transform:none}
+.btn-set.ghost{background:#f4f1ec;color:#4b3a2e;border:1px solid #e0d6ca;box-shadow:none}
+.btn-set.ghost:hover{background:#ebe4da}
+.btn-set.danger{background:var(--bad);box-shadow:0 10px 20px -14px var(--bad)}
+.btn-set.danger:hover{background:#b91c1c}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #eee6dc}
+.set-row:last-of-type{border-bottom:0}
+.set-row b{display:block;font-size:.88rem;color:var(--text)}
+.set-row small{display:block;font-size:.78rem;color:var(--muted)}
+.switch{position:relative;width:46px;height:26px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:999px;background:#d4cbc0;transition:background .2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .2s}
+.switch input:checked+span{background:var(--ok)}
+.switch input:checked+span::after{transform:translateX(20px)}
+.switch input:focus-visible+span{outline:2px solid var(--amber);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid #d4cbc0;border-radius:10px;overflow:hidden;flex:none}
+.seg button{background:#fff;border:0;border-right:1px solid #d4cbc0;padding:7px 13px;font:inherit;font-size:.82rem;font-weight:700;color:#4b3a2e;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--brown);color:#fff}
+.set-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.set-info{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.84rem;margin:0}
+.set-info dt{color:var(--muted)}
+.set-info dd{margin:0;font-weight:600;word-break:break-word}
+
+/* Ukuran teks (pengaturan tampilan) */
+html[data-fs="s"] body{font-size:13.5px}
+html[data-fs="l"] body{font-size:16px}
+
+/* Mode gelap (pengaturan tampilan) */
+html[data-theme="dark"]{color-scheme:dark;--bg:#17110d;--card:#241b15;--line:#3a2d24;--text:#f1e9e0;--muted:#a99a8c;--amber-l:#3a2a14}
+html[data-theme="dark"] .top{background:rgba(23,17,13,.88)}
+html[data-theme="dark"] .top h1,html[data-theme="dark"] .card-title,html[data-theme="dark"] .kpi strong,html[data-theme="dark"] th{color:#f3dfcf}
+html[data-theme="dark"] .field label{color:#d9cbbd}
+html[data-theme="dark"] .field input,html[data-theme="dark"] .field select,html[data-theme="dark"] .item-input,html[data-theme="dark"] .search{background:#1b1410;border-color:#4a3a2e;color:var(--text)}
+html[data-theme="dark"] .item-input:not(:placeholder-shown),html[data-theme="dark"] select.item-input.filled{background:#15271b;border-color:#2f6a42}
+html[data-theme="dark"] .dept-panel,html[data-theme="dark"] .set-box{background:#1d1510}
+html[data-theme="dark"] .row-item{border-bottom-color:#33271f}
+html[data-theme="dark"] .row-item:hover,html[data-theme="dark"] tbody tr:hover{background:#2a2019}
+html[data-theme="dark"] .dept-tab{color:#e0d2c4}
+html[data-theme="dark"] .dept-tab:hover{background:#2e231b}
+html[data-theme="dark"] .dept-tab.active{background:var(--brown);color:#fff}
+html[data-theme="dark"] .dept-tab .bd{background:#3a2d24;color:#e8c9ae}
+html[data-theme="dark"] .dept-heading,html[data-theme="dark"] .row-no,html[data-theme="dark"] .set-box h3{color:#e8b48a}
+html[data-theme="dark"] th{background:#2e231b}
+html[data-theme="dark"] td{border-top-color:#33271f}
+html[data-theme="dark"] .meter,html[data-theme="dark"] .pw-meter{background:#3a2d24}
+html[data-theme="dark"] .set-box .field input[readonly]{background:#2a2019}
+html[data-theme="dark"] .set-row{border-bottom-color:#33271f}
+html[data-theme="dark"] .seg{border-color:#4a3a2e}
+html[data-theme="dark"] .seg button{background:#1b1410;color:#e0d2c4;border-right-color:#4a3a2e}
+html[data-theme="dark"] .seg button.on{background:var(--brown);color:#fff}
+html[data-theme="dark"] .btn-set.ghost{background:#2e231b;color:#e0d2c4;border-color:#4a3a2e}
+html[data-theme="dark"] .pw-toggle:hover{background:#2e231b}
+html[data-theme="dark"] .btn-delete{background:#3a1d1d;border-color:#6b2d2d}
+</style>
+<!-- ============ TAMBAHAN BARU (REVISI 2): STYLE PERCANTIK TAMPILAN & FITUR BARU ============ -->
+<style>
+.set-row{flex-wrap:wrap}
+
+/* Hero / banner sambutan */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:20px;padding:26px 28px;border-radius:20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,rgba(217,119,6,.55),transparent 55%),linear-gradient(135deg,var(--brown-d),var(--brown));box-shadow:0 22px 40px -24px rgba(40,22,10,.6);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;bottom:-80px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none}
+.hero-text{position:relative;z-index:1;max-width:640px}
+.hero-date{font-size:.78rem;font-weight:600;opacity:.8;letter-spacing:.02em}
+.hero h2{margin:4px 0 6px;font-size:1.55rem;font-weight:800;letter-spacing:-.01em}
+.hero p{margin:0 0 14px;font-size:.9rem;opacity:.88}
+.hero-chips,.hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+.hero-chips{margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22)}
+.chip.ok{background:rgba(34,197,94,.3)}
+.chip.warn{background:rgba(251,191,36,.34)}
+.chip.bad{background:rgba(239,68,68,.45)}
+.hero-btn{display:inline-block;padding:9px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;text-decoration:none;transition:background .2s,transform .15s}
+.hero-btn:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+.hero-btn.primary{background:#fff;color:var(--brown-d);border-color:#fff}
+.hero-btn.primary:hover{background:#fff4e0}
+.hero-ring{position:relative;width:128px;height:128px;flex:none;z-index:1}
+.hero-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.hero-ring circle{fill:none;stroke-width:10}
+.hero-ring .r-bg{stroke:rgba(255,255,255,.2)}
+.hero-ring .r-fg{stroke:#fff;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .5s}
+.hero-ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.hero-ring strong{font-size:1.5rem;line-height:1}
+.hero-ring small{font-size:.72rem;opacity:.8}
+@media(max-width:560px){.hero{padding:20px 18px}.hero h2{font-size:1.25rem}.hero-ring{width:96px;height:96px}.hero-ring strong{font-size:1.15rem}}
+
+/* Percantik visual */
+.kpi{transition:transform .2s,box-shadow .2s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 14px 26px -18px rgba(60,30,10,.35)}
+.card{transition:box-shadow .2s}
+.card:hover{box-shadow:0 14px 30px -20px rgba(60,30,10,.28)}
+.form-footer{position:sticky;bottom:0;z-index:5;background:var(--card);box-shadow:0 -12px 16px -14px rgba(60,30,10,.2);padding-bottom:6px}
+.side nav a.on{background:rgba(255,255,255,.16);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#cdbfae;border-radius:10px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#b09c86;background-clip:content-box;border:2px solid transparent}
+
+/* Efek muncul saat scroll */
+.reveal{opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s}
+.reveal.in{opacity:1;transform:none}
+
+/* Navigasi antar departemen */
+.dept-step{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px}
+.dept-step span{font-size:.84rem;font-weight:700;color:var(--muted)}
+.dept-step .btn-set{padding:8px 14px;font-size:.84rem}
+
+/* Banner draf */
+.draf-banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border-radius:12px;background:var(--amber-l);border:1px solid #f1d29b;color:#7a4a05;font-size:.86rem;font-weight:600}
+.draf-banner .btn-set{padding:7px 14px;font-size:.82rem}
+
+/* Toolbar riwayat */
+.rw-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.rw-bar .search{max-width:280px}
+.rw-bar select.search{max-width:180px}
+.rw-bar .btn-set{padding:8px 14px;font-size:.84rem}
+.rw-info{margin-left:auto;font-size:.8rem;color:var(--muted);font-weight:600}
+.rw-kosong{display:none;padding:16px;text-align:center;color:var(--muted);font-size:.88rem;border:1px dashed var(--line);border-radius:12px;margin-bottom:12px}
+
+/* Tombol kembali ke atas */
+#to-top{position:fixed;right:20px;bottom:84px;z-index:35;width:44px;height:44px;border-radius:50%;border:0;background:var(--brown);color:#fff;font-size:1.2rem;font-weight:700;cursor:pointer;box-shadow:0 14px 24px -12px rgba(40,22,10,.6);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s}
+#to-top.show{opacity:1;pointer-events:auto;transform:none}
+
+/* Mode gelap untuk elemen baru */
+html[data-theme="dark"] .form-footer{box-shadow:0 -12px 16px -14px rgba(0,0,0,.6)}
+html[data-theme="dark"] .draf-banner{color:#f3cf8a;border-color:#6b4a1a}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#4a3a2e;background-clip:content-box}
+html[data-theme="dark"] .dept-step{border-color:#4a3a2e}
+
+/* Cetak riwayat */
+@media print{
+ .reveal{opacity:1!important;transform:none!important}
+ body.print-riwayat{background:#fff}
+ body.print-riwayat .side,body.print-riwayat .top,body.print-riwayat .hero,body.print-riwayat .kpis,body.print-riwayat #form-laporan-triwulan,body.print-riwayat #pengaturan,body.print-riwayat #draf-banner,body.print-riwayat .rw-bar,body.print-riwayat #to-top,body.print-riwayat .ntf-toasts{display:none!important}
+ body.print-riwayat .main{margin:0}
+ body.print-riwayat .wrap{padding:0;max-width:none}
+ body.print-riwayat .card{box-shadow:none;border:0;padding:0}
+ body.print-riwayat thead th:last-child,body.print-riwayat tbody td:last-child{display:none}
+}
+</style>
+<!-- ============ AKHIR STYLE PENGATURAN ============ -->
 </head>
 <body>
 <aside class="side">
@@ -285,6 +448,7 @@ tbody tr:hover{background:#fbf7f2}
     <a href="#identitas"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6"/></svg>Identitas laporan</a>
     <a href="#laporan"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan departemen</a>
     <a href="#riwayat"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat laporan</a>
+    <a href="#pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Pengaturan</a>
   </nav>
   <div class="user">
     <small>Masuk sebagai</small>
@@ -302,6 +466,29 @@ tbody tr:hover{background:#fbf7f2}
   </header>
 
   <main class="wrap">
+    <!-- ============ TAMBAHAN BARU: BANNER SAMBUTAN ============ -->
+    <section class="hero" id="hero">
+      <div class="hero-text">
+        <span class="hero-date" id="hero-date"></span>
+        <h2 id="hero-sapa">Selamat datang!</h2>
+        <p>Lengkapi laporan triwulan jemaat Anda. Isian tersimpan otomatis sebagai draf di perangkat ini.</p>
+        <div class="hero-chips">
+          <span class="chip" id="hero-tw">Triwulan berjalan: -</span>
+          <span class="chip" id="draf-status">Draf: belum ada</span>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="hero-btn primary" id="hero-lanjut">Lanjutkan mengisi</button>
+          <button type="button" class="hero-btn" id="hero-pakai-tw">Pakai triwulan berjalan</button>
+          <a class="hero-btn" href="#riwayat">Lihat riwayat</a>
+        </div>
+      </div>
+      <div class="hero-ring" role="img" aria-label="Kelengkapan form">
+        <svg viewBox="0 0 120 120"><circle class="r-bg" cx="60" cy="60" r="52"/><circle class="r-fg" id="ring-fg" cx="60" cy="60" r="52"/></svg>
+        <div><strong id="ring-pct">0%</strong><small>terisi</small></div>
+      </div>
+    </section>
+    <!-- ============ AKHIR BANNER SAMBUTAN ============ -->
+
     <!-- Ringkasan Cepat -->
     <section class="kpis">
       <div class="kpi"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-7h6v7"/></svg></span><div><small>Total Departemen</small><strong>13 Departemen</strong></div></div>
@@ -383,6 +570,143 @@ tbody tr:hover{background:#fbf7f2}
         </table>
       </div>
     </section>
+
+    <!-- ============ TAMBAHAN BARU: PENGATURAN ============ -->
+    <section class="card" id="pengaturan">
+      <h2 class="card-title">
+        <span>Pengaturan</span>
+        <small>Akun, keamanan, dan tampilan dashboard</small>
+      </h2>
+
+      <div class="set-grid">
+
+        <!-- Ubah Password -->
+        <div class="set-box">
+          <h3>Ubah Password</h3>
+          <p>Gunakan password yang kuat dan jangan dibagikan ke orang lain.</p>
+          <div class="field">
+            <label for="set-pw-lama">Password saat ini</label>
+            <div class="pw-wrap">
+              <input type="password" id="set-pw-lama" autocomplete="current-password" placeholder="Masukkan password saat ini" />
+              <button type="button" class="pw-toggle" data-target="set-pw-lama">Lihat</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="set-pw-baru">Password baru</label>
+            <div class="pw-wrap">
+              <input type="password" id="set-pw-baru" autocomplete="new-password" placeholder="Minimal 8 karakter" />
+              <button type="button" class="pw-toggle" data-target="set-pw-baru">Lihat</button>
+            </div>
+            <div class="pw-meter"><i id="set-pw-meter"></i></div>
+            <span class="pw-hint" id="set-pw-label">Kekuatan password: -</span>
+            <ul class="pw-rules" id="set-pw-rules">
+              <li data-r="len">Minimal 8 karakter</li>
+              <li data-r="case">Huruf besar dan huruf kecil</li>
+              <li data-r="num">Mengandung angka</li>
+              <li data-r="sym">Mengandung simbol (contoh: ! @ # $)</li>
+            </ul>
+          </div>
+          <div class="field">
+            <label for="set-pw-konfirmasi">Konfirmasi password baru</label>
+            <div class="pw-wrap">
+              <input type="password" id="set-pw-konfirmasi" autocomplete="new-password" placeholder="Ulangi password baru" />
+              <button type="button" class="pw-toggle" data-target="set-pw-konfirmasi">Lihat</button>
+            </div>
+            <span class="pw-hint" id="set-pw-cocok"></span>
+          </div>
+          <button type="button" class="btn-set" id="btn-ubah-pw">Simpan Password Baru</button>
+        </div>
+
+        <!-- Profil Akun -->
+        <div class="set-box">
+          <h3>Profil Akun</h3>
+          <p>Informasi akun yang sedang digunakan.</p>
+          <div class="field">
+            <label for="set-email">Email</label>
+            <input type="email" id="set-email" readonly value="Memuat..." />
+          </div>
+          <div class="field">
+            <label for="set-nama">Nama tampilan</label>
+            <input type="text" id="set-nama" placeholder="Nama Anda" maxlength="60" />
+          </div>
+          <dl class="set-info">
+            <dt>Terdaftar sejak</dt><dd id="set-dibuat">-</dd>
+            <dt>Login terakhir</dt><dd id="set-login">-</dd>
+          </dl>
+          <div class="set-actions" style="margin-top:14px">
+            <button type="button" class="btn-set" id="btn-simpan-profil">Simpan Profil</button>
+          </div>
+        </div>
+
+        <!-- Tampilan -->
+        <div class="set-box">
+          <h3>Tampilan</h3>
+          <p>Pengaturan ini disimpan di perangkat Anda.</p>
+          <div class="set-row">
+            <div><b>Mode gelap</b><small>Tampilan lebih nyaman di malam hari</small></div>
+            <label class="switch"><input type="checkbox" id="set-gelap" aria-label="Mode gelap" /><span></span></label>
+          </div>
+          <div class="set-row">
+            <div><b>Ukuran teks</b><small>Kecil, normal, atau besar</small></div>
+            <div class="seg" id="set-fs" role="group" aria-label="Ukuran teks">
+              <button type="button" data-v="s">Kecil</button>
+              <button type="button" data-v="m">Normal</button>
+              <button type="button" data-v="l">Besar</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div><b>Kurangi animasi</b><small>Matikan efek gerak pada halaman</small></div>
+            <label class="switch"><input type="checkbox" id="set-motion" aria-label="Kurangi animasi" /><span></span></label>
+          </div>
+          <div class="set-row">
+            <div><b>Banner sambutan</b><small>Tampilkan ringkasan dan tenggat triwulan di bagian atas</small></div>
+            <label class="switch"><input type="checkbox" id="set-banner" aria-label="Banner sambutan" /><span></span></label>
+          </div>
+          <div class="set-row">
+            <div><b>Warna aksen</b><small>Ubah warna utama dashboard</small></div>
+            <div class="seg" id="set-aksen" role="group" aria-label="Warna aksen">
+              <button type="button" data-v="coklat">Coklat</button>
+              <button type="button" data-v="hijau">Hijau</button>
+              <button type="button" data-v="biru">Biru</button>
+              <button type="button" data-v="ungu">Ungu</button>
+            </div>
+          </div>
+          <div class="set-actions" style="margin-top:12px">
+            <button type="button" class="btn-set ghost" id="btn-reset-tampilan">Kembalikan ke Bawaan</button>
+          </div>
+        </div>
+
+        <!-- Draf & Data Lokal -->
+        <div class="set-box">
+          <h3>Draf &amp; Data Lokal</h3>
+          <p>Isian form disimpan otomatis di perangkat ini agar tidak hilang saat halaman tertutup.</p>
+          <div class="set-row">
+            <div><b>Simpan draf otomatis</b><small>Isian form tersimpan sambil Anda mengetik</small></div>
+            <label class="switch"><input type="checkbox" id="set-autosave" aria-label="Simpan draf otomatis" /><span></span></label>
+          </div>
+          <dl class="set-info" style="margin-top:10px">
+            <dt>Status draf</dt><dd id="set-draf-info">Belum ada draf</dd>
+          </dl>
+          <div class="set-actions" style="margin-top:14px">
+            <button type="button" class="btn-set ghost" id="btn-hapus-draf">Bersihkan Draf</button>
+          </div>
+        </div>
+
+        <!-- Keamanan -->
+        <div class="set-box">
+          <h3>Keamanan Sesi</h3>
+          <p>Kelola sesi login akun Anda di berbagai perangkat.</p>
+          <div class="set-row">
+            <div><b>Keluar dari semua perangkat</b><small>Akhiri semua sesi login, termasuk perangkat ini</small></div>
+          </div>
+          <div class="set-actions">
+            <button type="button" class="btn-set danger" id="btn-keluar-semua">Keluar dari Semua Perangkat</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+    <!-- ============ AKHIR PENGATURAN ============ -->
   </main>
 </div>
 
@@ -443,5 +767,664 @@ tbody tr:hover{background:#fbf7f2}
   else new MutationObserver((m, ob) => { if (nav.children.length) { ob.disconnect(); siapkan(); } }).observe(nav, {childList:true});
 })();
 </script>
+
+<!-- ============ TAMBAHAN BARU: SCRIPT FITUR PENGATURAN (berdiri sendiri, tidak mengubah dashboard.js) ============ -->
+<script>
+(function(){
+  'use strict';
+
+  /* Jika client Supabase di dashboard.js tidak terdeteksi otomatis,
+     isi dua nilai ini dengan URL & anon key yang sama seperti di dashboard.js. */
+  var CFG = { url: '', key: '' };
+
+  var PREF_KEY = 'dsku_pengaturan';
+  var root = document.documentElement;
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- Cari client Supabase milik dashboard.js ---------- */
+  var cached = null;
+  function punyaAuth(c){ return c && typeof c === 'object' && c.auth && typeof c.auth.getUser === 'function'; }
+  function getClient(){
+    if (cached) return cached;
+    var c = null;
+    try { if (!c && typeof supabase !== 'undefined' && punyaAuth(supabase)) c = supabase; } catch(e){}
+    try { if (!c && typeof supabaseClient !== 'undefined' && punyaAuth(supabaseClient)) c = supabaseClient; } catch(e){}
+    try { if (!c && typeof _supabase !== 'undefined' && punyaAuth(_supabase)) c = _supabase; } catch(e){}
+    try { if (!c && typeof supabaseDb !== 'undefined' && punyaAuth(supabaseDb)) c = supabaseDb; } catch(e){}
+    try { if (!c && typeof sb !== 'undefined' && punyaAuth(sb)) c = sb; } catch(e){}
+    try { if (!c && typeof db !== 'undefined' && punyaAuth(db)) c = db; } catch(e){}
+    try { if (!c && typeof client !== 'undefined' && punyaAuth(client)) c = client; } catch(e){}
+    try { if (!c && typeof sbClient !== 'undefined' && punyaAuth(sbClient)) c = sbClient; } catch(e){}
+    if (!c && punyaAuth(window.supabase)) c = window.supabase;
+    if (!c && window.supabase && typeof window.supabase.createClient === 'function' && CFG.url && CFG.key){
+      c = window.supabase.createClient(CFG.url, CFG.key);
+    }
+    cached = c;
+    return c;
+  }
+
+  /* ---------- Preferensi tampilan ---------- */
+  function bacaPref(){
+    try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch(e){ return {}; }
+  }
+  function simpanPref(p){
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch(e){}
+  }
+  var motionStyle = null;
+  function terapkan(p){
+    if (p.gelap) root.setAttribute('data-theme','dark'); else root.removeAttribute('data-theme');
+    if (p.fs === 's' || p.fs === 'l') root.setAttribute('data-fs', p.fs); else root.removeAttribute('data-fs');
+    var AKSEN = { hijau:['#166534','#0f3d22'], biru:['#1d4ed8','#14307a'], ungu:['#6d28d9','#3b1578'] };
+    if (AKSEN[p.aksen]){
+      root.style.setProperty('--brown', AKSEN[p.aksen][0]);
+      root.style.setProperty('--brown-d', AKSEN[p.aksen][1]);
+    } else {
+      root.style.removeProperty('--brown');
+      root.style.removeProperty('--brown-d');
+    }
+    var hr = document.getElementById('hero');
+    if (hr) hr.style.display = p.banner === false ? 'none' : '';
+    if (p.motion){
+      if (!motionStyle){
+        motionStyle = document.createElement('style');
+        motionStyle.textContent = '*{transition:none!important;animation:none!important;scroll-behavior:auto!important}';
+      }
+      if (!motionStyle.parentNode) document.head.appendChild(motionStyle);
+    } else if (motionStyle && motionStyle.parentNode){
+      motionStyle.remove();
+    }
+  }
+  function tampilkanPref(p){
+    $('set-gelap').checked = !!p.gelap;
+    $('set-motion').checked = !!p.motion;
+    $('set-banner').checked = p.banner !== false;
+    $('set-autosave').checked = p.autosave !== false;
+    var ak = p.aksen || 'coklat';
+    document.querySelectorAll('#set-aksen button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === ak); });
+    var fs = p.fs === 's' || p.fs === 'l' ? p.fs : 'm';
+    document.querySelectorAll('#set-fs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === fs); });
+  }
+  var pref = bacaPref();
+  terapkan(pref);
+
+  /* ---------- Toggle lihat/sembunyikan password ---------- */
+  document.querySelectorAll('.pw-toggle').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var inp = $(btn.getAttribute('data-target'));
+      var tampil = inp.type === 'password';
+      inp.type = tampil ? 'text' : 'password';
+      btn.textContent = tampil ? 'Sembunyi' : 'Lihat';
+    });
+  });
+
+  /* ---------- Kekuatan password ---------- */
+  function nilaiPassword(pw){
+    var r = {
+      len: pw.length >= 8,
+      kase: /[a-z]/.test(pw) && /[A-Z]/.test(pw),
+      num: /\d/.test(pw),
+      sym: /[^A-Za-z0-9]/.test(pw)
+    };
+    var skor = (r.len ? 1 : 0) + (r.kase ? 1 : 0) + (r.num ? 1 : 0) + (r.sym ? 1 : 0);
+    if (pw.length >= 12 && skor >= 3) skor = Math.min(4, skor + (skor === 3 ? 1 : 0));
+    return { r: r, skor: pw ? skor : 0 };
+  }
+  function perbaruiKekuatan(){
+    var pw = $('set-pw-baru').value;
+    var n = nilaiPassword(pw);
+    var lbl = ['-','Lemah','Cukup','Baik','Kuat'][n.skor];
+    var warna = ['#dc2626','#dc2626','#d97706','#65a30d','#15803d'][n.skor];
+    var bar = $('set-pw-meter');
+    bar.style.width = (n.skor * 25) + '%';
+    bar.style.background = warna;
+    $('set-pw-label').textContent = 'Kekuatan password: ' + lbl;
+    var map = { len: n.r.len, 'case': n.r.kase, num: n.r.num, sym: n.r.sym };
+    document.querySelectorAll('#set-pw-rules li').forEach(function(li){
+      li.classList.toggle('ok', !!map[li.getAttribute('data-r')]);
+    });
+    perbaruiCocok();
+  }
+  function perbaruiCocok(){
+    var a = $('set-pw-baru').value, b = $('set-pw-konfirmasi').value, el = $('set-pw-cocok');
+    if (!b){ el.textContent = ''; return; }
+    var sama = a === b;
+    el.textContent = sama ? 'Password cocok.' : 'Password belum sama.';
+    el.style.color = sama ? '#15803d' : '#dc2626';
+  }
+  $('set-pw-baru').addEventListener('input', perbaruiKekuatan);
+  $('set-pw-konfirmasi').addEventListener('input', perbaruiCocok);
+
+  /* ---------- Muat data akun ---------- */
+  function format(tgl){
+    if (!tgl) return '-';
+    var d = new Date(tgl);
+    if (isNaN(d)) return '-';
+    return d.toLocaleString('id-ID', { day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+  var userSaatIni = null;
+  function kabarUser(u){
+    window.__dskuUser = u || null;
+    document.dispatchEvent(new CustomEvent('dsku:user', { detail: { user: u || null } }));
+  }
+  function kabarPref(){ document.dispatchEvent(new CustomEvent('dsku:pref')); }
+  function muatAkun(){
+    var c = getClient();
+    if (!c){ $('set-email').value = 'Tidak terhubung ke database'; kabarUser(null); return; }
+    c.auth.getUser().then(function(res){
+      var u = res && res.data && res.data.user;
+      if (!u){ $('set-email').value = 'Belum login'; kabarUser(null); return; }
+      userSaatIni = u;
+      kabarUser(u);
+      $('set-email').value = u.email || '-';
+      var md = u.user_metadata || {};
+      $('set-nama').value = md.full_name || md.nama || '';
+      $('set-dibuat').textContent = format(u.created_at);
+      $('set-login').textContent = format(u.last_sign_in_at);
+    }).catch(function(){ $('set-email').value = 'Gagal memuat akun'; kabarUser(null); });
+  }
+
+  /* ---------- Ubah password ---------- */
+  var sibuk = false;
+  function atur(btn, teks, off){ btn.disabled = off; btn.textContent = teks; }
+
+  $('btn-ubah-pw').addEventListener('click', async function(){
+    if (sibuk) return;
+    var btn = this;
+    var lama = $('set-pw-lama').value;
+    var baru = $('set-pw-baru').value;
+    var konf = $('set-pw-konfirmasi').value;
+
+    if (!lama || !baru || !konf){ alert('Harap isi semua kolom password.'); return; }
+    if (baru.length < 8){ alert('Password baru minimal 8 karakter.'); return; }
+    if (!/[A-Za-z]/.test(baru) || !/\d/.test(baru)){ alert('Password baru harus mengandung huruf dan angka.'); return; }
+    if (baru !== konf){ alert('Konfirmasi password tidak sama dengan password baru.'); return; }
+    if (baru === lama){ alert('Password baru tidak boleh sama dengan password saat ini.'); return; }
+
+    var c = getClient();
+    if (!c){ alert('Gagal terhubung ke database. Isi CFG.url dan CFG.key pada script pengaturan.'); return; }
+
+    sibuk = true; atur(btn, 'Memproses...', true);
+    try {
+      var g = await c.auth.getUser();
+      var u = g && g.data && g.data.user;
+      if (!u || !u.email){ alert('Sesi login tidak ditemukan. Silakan login ulang.'); return; }
+
+      /* Verifikasi password lama */
+      var cek = await c.auth.signInWithPassword({ email: u.email, password: lama });
+      if (cek.error){ alert('Password saat ini salah.'); return; }
+
+      var up = await c.auth.updateUser({ password: baru });
+      if (up.error){
+        var m = (up.error.message || '').toLowerCase();
+        if (m.indexOf('different') > -1 || m.indexOf('same') > -1) alert('Password baru tidak boleh sama dengan password saat ini.');
+        else alert('Gagal mengubah password: ' + up.error.message);
+        return;
+      }
+      ['set-pw-lama','set-pw-baru','set-pw-konfirmasi'].forEach(function(id){ $(id).value = ''; });
+      document.querySelectorAll('.pw-toggle').forEach(function(b){ $(b.getAttribute('data-target')).type = 'password'; b.textContent = 'Lihat'; });
+      perbaruiKekuatan();
+      alert('Password berhasil diubah.');
+    } catch(err){
+      alert('Gagal mengubah password: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
+    } finally {
+      sibuk = false; atur(btn, 'Simpan Password Baru', false);
+    }
+  });
+
+  /* ---------- Simpan profil ---------- */
+  $('btn-simpan-profil').addEventListener('click', async function(){
+    if (sibuk) return;
+    var btn = this;
+    var nama = $('set-nama').value.trim();
+    if (!nama){ alert('Harap isi nama tampilan.'); return; }
+    var c = getClient();
+    if (!c){ alert('Gagal terhubung ke database.'); return; }
+    sibuk = true; atur(btn, 'Menyimpan...', true);
+    try {
+      var up = await c.auth.updateUser({ data: { full_name: nama } });
+      if (up.error){ alert('Gagal menyimpan profil: ' + up.error.message); return; }
+      kabarUser((up.data && up.data.user) ? up.data.user : userSaatIni);
+      alert('Profil berhasil disimpan.');
+    } catch(err){
+      alert('Gagal menyimpan profil: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
+    } finally {
+      sibuk = false; atur(btn, 'Simpan Profil', false);
+    }
+  });
+
+  /* ---------- Tampilan ---------- */
+  $('set-gelap').addEventListener('change', function(){
+    pref.gelap = this.checked; simpanPref(pref); terapkan(pref);
+  });
+  $('set-motion').addEventListener('change', function(){
+    pref.motion = this.checked; simpanPref(pref); terapkan(pref);
+  });
+  document.querySelectorAll('#set-fs button').forEach(function(b){
+    b.addEventListener('click', function(){
+      pref.fs = b.getAttribute('data-v'); simpanPref(pref); terapkan(pref); tampilkanPref(pref);
+    });
+  });
+  $('set-banner').addEventListener('change', function(){
+    pref.banner = this.checked; simpanPref(pref); terapkan(pref); kabarPref();
+  });
+  $('set-autosave').addEventListener('change', function(){
+    pref.autosave = this.checked; simpanPref(pref); kabarPref();
+  });
+  document.querySelectorAll('#set-aksen button').forEach(function(b){
+    b.addEventListener('click', function(){
+      pref.aksen = b.getAttribute('data-v'); simpanPref(pref); terapkan(pref); tampilkanPref(pref); kabarPref();
+    });
+  });
+  $('btn-reset-tampilan').addEventListener('click', function(){
+    pref = {}; simpanPref(pref); terapkan(pref); tampilkanPref(pref); kabarPref();
+    alert('Pengaturan tampilan berhasil dikembalikan ke bawaan.');
+  });
+
+  /* ---------- Keluar dari semua perangkat ---------- */
+  $('btn-keluar-semua').addEventListener('click', async function(){
+    if (!confirm('Keluar dari semua perangkat? Anda harus login ulang di setiap perangkat.')) return;
+    var c = getClient();
+    if (!c){ alert('Gagal terhubung ke database.'); return; }
+    try {
+      var r = await c.auth.signOut({ scope: 'global' });
+      if (r && r.error){ alert('Gagal keluar dari semua perangkat: ' + r.error.message); return; }
+      window.location.reload();
+    } catch(err){
+      alert('Gagal keluar dari semua perangkat: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
+    }
+  });
+
+  /* ---------- Init ---------- */
+  tampilkanPref(pref);
+  perbaruiKekuatan();
+  /* dashboard.js mungkin baru membuat client setelah halaman siap */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', muatAkun);
+  else muatAkun();
+})();
+</script>
+<!-- ============ AKHIR SCRIPT PENGATURAN ============ -->
+<!-- ============ TAMBAHAN BARU (REVISI 2): SCRIPT FITUR TAMBAHAN (berdiri sendiri, tidak mengubah dashboard.js) ============ -->
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var PREF_KEY = 'dsku_pengaturan';
+  function pref(){ try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch(e){ return {}; } }
+
+  var form = $('form-laporan-triwulan');
+  var nav = $('dept-nav');
+  var panels = $('dept-panels');
+  if (!form || !nav || !panels) return;
+
+  var user = window.__dskuUser || null;
+
+  /* ================= 1. BANNER SAMBUTAN ================= */
+  function sapaan(){
+    var h = new Date().getHours();
+    return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+  }
+  function namaUser(){
+    var n = '';
+    if (user){
+      var md = user.user_metadata || {};
+      n = md.full_name || md.nama || '';
+      if (!n && user.email) n = user.email.split('@')[0];
+    }
+    if (!n){
+      var lbl = $('pengisi-label');
+      var t = lbl ? lbl.textContent.replace(/^\s*Pengisi:\s*/i, '').trim() : '';
+      if (t && !/memuat/i.test(t)) n = t;
+    }
+    return n;
+  }
+  function renderHero(){
+    var n = namaUser();
+    $('hero-sapa').textContent = sapaan() + (n ? ', ' + n : '') + '!';
+    $('hero-date').textContent = new Date().toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  }
+  var ROMAWI = ['I','II','III','IV'];
+  function infoTw(){
+    var d = new Date(), q = Math.floor(d.getMonth() / 3) + 1, y = d.getFullYear();
+    var akhir = new Date(y, q * 3, 0, 23, 59, 59);
+    var sisa = Math.max(0, Math.ceil((akhir - d) / 86400000));
+    return { q: q, r: ROMAWI[q - 1], y: y, sisa: sisa };
+  }
+  function renderTw(){
+    var i = infoTw(), chip = $('hero-tw');
+    chip.textContent = 'Triwulan ' + i.r + ' ' + i.y + ' · sisa ' + i.sisa + ' hari';
+    chip.className = 'chip ' + (i.sisa <= 7 ? 'bad' : i.sisa <= 14 ? 'warn' : 'ok');
+  }
+  $('hero-pakai-tw').addEventListener('click', function(){
+    var i = infoTw();
+    var tw = $('triwulan'), th = $('tahun');
+    if (tw){ tw.value = 'Triwulan ' + i.r; tw.dispatchEvent(new Event('change', { bubbles:true })); }
+    if (th){ th.value = i.y; th.dispatchEvent(new Event('input', { bubbles:true })); }
+    alert('Identitas laporan diatur ke Triwulan ' + i.r + ' ' + i.y + '.');
+  });
+
+  /* Lingkaran kelengkapan mengikuti angka #stat-isi */
+  var statIsi = $('stat-isi');
+  function ring(){
+    var p = parseInt(statIsi.textContent, 10) || 0;
+    $('ring-pct').textContent = p + '%';
+    $('ring-fg').style.strokeDashoffset = String(326.7 * (1 - p / 100));
+  }
+  if (statIsi){
+    new MutationObserver(ring).observe(statIsi, { childList:true, characterData:true, subtree:true });
+    ring();
+  }
+
+  /* ================= 2. LOMPAT KE ISIAN KOSONG + NAVIGASI DEPARTEMEN ================= */
+  function tabs(){ return nav.querySelectorAll('.dept-tab'); }
+  function aktifIdx(){
+    var t = tabs();
+    for (var i = 0; i < t.length; i++) if (t[i].classList.contains('active')) return i;
+    return 0;
+  }
+  function fokus(el){
+    setTimeout(function(){
+      el.scrollIntoView({ behavior:'smooth', block:'center' });
+      try { el.focus({ preventScroll:true }); } catch(e){}
+    }, 60);
+  }
+  function lompatKosong(){
+    var ids = ['nama_pendeta','distrik','jemaat'];
+    for (var k = 0; k < ids.length; k++){
+      var e = $(ids[k]);
+      if (e && e.value.trim() === ''){ fokus(e); return; }
+    }
+    var t = tabs();
+    for (var i = 0; i < panels.children.length; i++){
+      var fs = panels.children[i].querySelectorAll('.item-input');
+      for (var j = 0; j < fs.length; j++){
+        if (fs[j].value === ''){
+          if (t[i]) t[i].click();
+          fokus(fs[j]);
+          return;
+        }
+      }
+    }
+    alert('Semua pertanyaan sudah terjawab. Silakan simpan laporan.');
+  }
+  $('hero-lanjut').addEventListener('click', lompatKosong);
+
+  var layout = document.querySelector('.dept-layout');
+  var step = document.createElement('div');
+  step.className = 'dept-step';
+  step.innerHTML =
+    '<button type="button" class="btn-set ghost" id="step-prev">&larr; Sebelumnya</button>' +
+    '<span id="step-info">Departemen -</span>' +
+    '<button type="button" class="btn-set ghost" id="step-kosong">Ke isian kosong</button>' +
+    '<button type="button" class="btn-set ghost" id="step-next">Berikutnya &rarr;</button>';
+  if (layout && layout.parentNode) layout.parentNode.insertBefore(step, layout.nextSibling);
+
+  function infoStep(){
+    var t = tabs();
+    if (!t.length) return;
+    var i = aktifIdx();
+    $('step-info').textContent = 'Departemen ' + (i + 1) + ' dari ' + t.length;
+    $('step-prev').disabled = i === 0;
+    $('step-next').disabled = i === t.length - 1;
+  }
+  function pindah(d){
+    var t = tabs(), i = aktifIdx() + d;
+    if (i < 0 || i >= t.length) return;
+    t[i].click();
+    if (layout) layout.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  $('step-prev').addEventListener('click', function(){ pindah(-1); });
+  $('step-next').addEventListener('click', function(){ pindah(1); });
+  $('step-kosong').addEventListener('click', lompatKosong);
+  new MutationObserver(infoStep).observe(nav, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
+  infoStep();
+
+  /* ================= 3. DRAF OTOMATIS ================= */
+  var draftKey = null, restored = false, timer = null;
+
+  function jam(t){
+    return new Date(t).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+  }
+  function status(t){
+    var on = pref().autosave !== false;
+    var teks = !on ? 'nonaktif' : (t ? 'tersimpan ' + jam(t) : 'belum ada');
+    $('draf-status').textContent = 'Draf: ' + teks;
+    var s = $('set-draf-info');
+    if (s) s.textContent = !on ? 'Simpan otomatis dinonaktifkan' : (t ? 'Terakhir disimpan pukul ' + jam(t) : 'Belum ada draf');
+  }
+  function daftarField(){
+    var map = [];
+    ['nama_pendeta','distrik','jemaat','triwulan','tahun'].forEach(function(id){
+      var e = $(id); if (e) map.push([id, e]);
+    });
+    for (var i = 0; i < panels.children.length; i++){
+      var fs = panels.children[i].querySelectorAll('.item-input');
+      for (var j = 0; j < fs.length; j++) map.push(['p' + i + '_' + j, fs[j]]);
+    }
+    return map;
+  }
+  function simpanDraf(){
+    if (pref().autosave === false || !draftKey) return;
+    var v = {}, n = 0;
+    daftarField().forEach(function(p){
+      if (p[1].value !== ''){
+        v[p[0]] = p[1].value;
+        if (p[0].charAt(0) === 'p') n++;
+      }
+    });
+    try {
+      if (!n && !v.nama_pendeta && !v.distrik && !v.jemaat){
+        localStorage.removeItem(draftKey); status(null); return;
+      }
+      var now = Date.now();
+      localStorage.setItem(draftKey, JSON.stringify({ t: now, v: v }));
+      status(now);
+    } catch(e){}
+  }
+  function jadwalSimpan(){
+    clearTimeout(timer);
+    timer = setTimeout(simpanDraf, 700);
+  }
+  function hapusBanner(){
+    var b = $('draf-banner'); if (b) b.remove();
+  }
+  function bersihkanDraf(){
+    clearTimeout(timer);
+    try { if (draftKey) localStorage.removeItem(draftKey); } catch(e){}
+    hapusBanner();
+    status(null);
+  }
+  function tampilBanner(t){
+    hapusBanner();
+    var b = document.createElement('div');
+    b.className = 'draf-banner';
+    b.id = 'draf-banner';
+    var s = document.createElement('span');
+    s.textContent = 'Draf isian dipulihkan (disimpan pukul ' + jam(t) + '). Lanjutkan mengisi atau kosongkan.';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn-set ghost'; btn.textContent = 'Kosongkan isian';
+    btn.addEventListener('click', function(){
+      if (!confirm('Kosongkan semua isian dan draf di perangkat ini?')) return;
+      bersihkanDraf();
+      form.reset();
+    });
+    b.appendChild(s); b.appendChild(btn);
+    form.parentNode.insertBefore(b, form);
+  }
+  function pulihkan(){
+    if (restored || !draftKey || !nav.children.length) return;
+    restored = true;
+    var raw = null;
+    try { raw = localStorage.getItem(draftKey); } catch(e){}
+    if (!raw){ status(null); return; }
+    var d = null;
+    try { d = JSON.parse(raw); } catch(e){}
+    if (!d || !d.v){ status(null); return; }
+    var n = 0;
+    daftarField().forEach(function(p){
+      var val = d.v[p[0]];
+      if (val !== undefined && val !== p[1].value){
+        p[1].value = val;
+        p[1].dispatchEvent(new Event('input', { bubbles:true }));
+        p[1].dispatchEvent(new Event('change', { bubbles:true }));
+        n++;
+      }
+    });
+    status(d.t);
+    if (n) tampilBanner(d.t);
+  }
+  form.addEventListener('input', jadwalSimpan);
+  form.addEventListener('change', jadwalSimpan);
+  form.addEventListener('reset', function(){ setTimeout(bersihkanDraf, 0); });
+
+  /* Bersihkan draf otomatis saat laporan berhasil disimpan */
+  var alertAsli = window.alert;
+  window.alert = function(m){
+    alertAsli.apply(window, arguments);
+    var s = String(m == null ? '' : m);
+    if (/laporan/i.test(s) && /berhasil|sukses|terkirim|tersimpan/i.test(s) && !/dihapus/i.test(s)) bersihkanDraf();
+  };
+
+  function siapDraf(){
+    if (!draftKey) return;
+    if (nav.children.length) pulihkan();
+    else new MutationObserver(function(m, ob){ if (nav.children.length){ ob.disconnect(); pulihkan(); } }).observe(nav, { childList:true });
+  }
+  document.addEventListener('dsku:user', function(e){
+    user = e.detail ? e.detail.user : null;
+    renderHero();
+    if (!restored) draftKey = 'dsku_draf_' + (user && user.id ? user.id : 'anon');
+    siapDraf();
+  });
+  document.addEventListener('dsku:pref', function(){
+    status(null);
+    try { var raw = draftKey && localStorage.getItem(draftKey); if (raw) status(JSON.parse(raw).t); } catch(e){}
+  });
+  /* Cadangan bila info akun tidak pernah datang */
+  setTimeout(function(){
+    if (!draftKey){ draftKey = 'dsku_draf_anon'; siapDraf(); }
+  }, 3500);
+
+  $('btn-hapus-draf').addEventListener('click', function(){
+    if (!confirm('Bersihkan draf isian di perangkat ini?')) return;
+    bersihkanDraf();
+    alert('Draf berhasil dibersihkan.');
+  });
+
+  /* ================= 4. RIWAYAT: CARI, FILTER, EKSPOR CSV, CETAK ================= */
+  var rw = $('riwayat'), tb = $('riwayat-tbody');
+  var tw = rw ? rw.querySelector('.table-wrap') : null;
+  if (rw && tb && tw){
+    var bar = document.createElement('div');
+    bar.className = 'rw-bar';
+    bar.innerHTML =
+      '<input type="search" class="search" id="rw-cari" placeholder="Cari jemaat, distrik, pendeta..." aria-label="Cari riwayat" />' +
+      '<select class="search" id="rw-tw" aria-label="Filter triwulan">' +
+        '<option value="">Semua triwulan</option>' +
+        '<option value="I">Triwulan I</option><option value="II">Triwulan II</option>' +
+        '<option value="III">Triwulan III</option><option value="IV">Triwulan IV</option>' +
+      '</select>' +
+      '<button type="button" class="btn-set ghost" id="rw-csv">Ekspor CSV</button>' +
+      '<button type="button" class="btn-set ghost" id="rw-cetak">Cetak</button>' +
+      '<span class="rw-info" id="rw-info"></span>';
+    var kosong = document.createElement('div');
+    kosong.className = 'rw-kosong'; kosong.id = 'rw-kosong';
+    kosong.textContent = 'Tidak ada laporan yang cocok dengan pencarian.';
+    tw.parentNode.insertBefore(bar, tw);
+    tw.parentNode.insertBefore(kosong, tw);
+
+    function barisData(){
+      return [].filter.call(tb.querySelectorAll('tr'), function(r){
+        return r.children.length > 1 && !r.querySelector('td[colspan]');
+      });
+    }
+    function saring(){
+      var q = $('rw-cari').value.trim().toLowerCase();
+      var t = $('rw-tw').value;
+      var re = t ? new RegExp('Triwulan ' + t + '(?![IV])') : null;
+      var rows = barisData(), tampil = 0;
+      rows.forEach(function(r){
+        var tx = r.textContent;
+        var ok = (!q || tx.toLowerCase().indexOf(q) > -1) && (!re || re.test(tx));
+        r.style.display = ok ? '' : 'none';
+        if (ok) tampil++;
+      });
+      $('rw-info').textContent = rows.length ? 'Menampilkan ' + tampil + ' dari ' + rows.length + ' laporan' : '';
+      kosong.style.display = rows.length && !tampil ? 'block' : 'none';
+    }
+    $('rw-cari').addEventListener('input', saring);
+    $('rw-tw').addEventListener('change', saring);
+    new MutationObserver(saring).observe(tb, { childList:true });
+    saring();
+
+    $('rw-csv').addEventListener('click', function(){
+      var rows = barisData().filter(function(r){ return r.style.display !== 'none'; });
+      if (!rows.length){ alert('Belum ada laporan yang bisa diekspor.'); return; }
+      var heads = [].map.call(rw.querySelectorAll('thead th'), function(th){ return th.textContent.trim(); });
+      var kol = heads.length - 1;
+      function sel(t){ return '"' + String(t).replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"'; }
+      var lines = [heads.slice(0, kol).map(sel).join(',')];
+      rows.forEach(function(r){
+        lines.push([].slice.call(r.children, 0, kol).map(function(td){ return sel(td.textContent); }).join(','));
+      });
+      var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8;' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'riwayat-laporan-triwulan.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+      alert('Riwayat berhasil diekspor ke CSV.');
+    });
+    $('rw-cetak').addEventListener('click', function(){
+      document.body.classList.add('print-riwayat');
+      var selesai = function(){ document.body.classList.remove('print-riwayat'); window.removeEventListener('afterprint', selesai); };
+      window.addEventListener('afterprint', selesai);
+      window.print();
+      setTimeout(selesai, 1500);
+    });
+  }
+
+  /* ================= 5. SIDEBAR AKTIF, KEMBALI KE ATAS, EFEK MUNCUL ================= */
+  var links = {};
+  document.querySelectorAll('.side nav a[href^="#"]').forEach(function(a){ links[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (e.isIntersecting){
+          Object.keys(links).forEach(function(k){ links[k].classList.toggle('on', k === e.target.id); });
+        }
+      });
+    }, { rootMargin:'-30% 0px -60% 0px' });
+    Object.keys(links).forEach(function(k){ var s = $(k); if (s) io.observe(s); });
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      var els = document.querySelectorAll('.hero, .kpi, .card');
+      var rv = new IntersectionObserver(function(es){
+        es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('in'); rv.unobserve(e.target); } });
+      }, { threshold:0.05 });
+      els.forEach(function(el){ el.classList.add('reveal'); rv.observe(el); });
+      setTimeout(function(){ els.forEach(function(el){ el.classList.add('in'); }); }, 1500);
+    }
+  }
+  var up = document.createElement('button');
+  up.type = 'button'; up.id = 'to-top'; up.setAttribute('aria-label', 'Kembali ke atas'); up.innerHTML = '&uarr;';
+  up.addEventListener('click', function(){ window.scrollTo({ top:0, behavior:'smooth' }); });
+  document.body.appendChild(up);
+  window.addEventListener('scroll', function(){ up.classList.toggle('show', window.scrollY > 400); }, { passive:true });
+
+  /* ================= INIT ================= */
+  renderHero();
+  renderTw();
+  status(null);
+  var lbl = $('pengisi-label');
+  if (lbl) new MutationObserver(renderHero).observe(lbl, { childList:true, characterData:true, subtree:true });
+  if (window.__dskuUser){
+    user = window.__dskuUser;
+    draftKey = 'dsku_draf_' + (user.id || 'anon');
+    renderHero();
+    siapDraf();
+  }
+})();
+</script>
+<!-- ============ AKHIR SCRIPT FITUR TAMBAHAN ============ -->
 </body>
 </html>
