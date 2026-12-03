@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz8C5e0-VlZT2FFTjvhl4oTytm87qodRaAtC94LQ6KamUs25yeuE-tsaUBHdDupXb284g/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyHvtVBEbnwifMJ0xizpev0pf5Xh-GRSxat0_6FlusaE4UC9oXvLr6TP5Ef7XeI9UP5Ug/exec';
 
 const DATA_DEPARTEMEN = [
   {
