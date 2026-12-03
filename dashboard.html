@@ -436,6 +436,26 @@ html[data-theme="dark"] .dept-step{border-color:#4a3a2e}
 }
 </style>
 <!-- ============ AKHIR STYLE PENGATURAN ============ -->
+
+<!-- ============ PEMISAH HALAMAN PENGATURAN (Pengaturan = halaman tersendiri) ============ -->
+<style>
+/* Halaman dashboard (bawaan): Pengaturan disembunyikan */
+body:not(.view-pengaturan) #pengaturan{display:none}
+
+/* Halaman Pengaturan: semua bagian dashboard disembunyikan */
+body.view-pengaturan #hero,
+body.view-pengaturan .kpis,
+body.view-pengaturan #form-laporan-triwulan,
+body.view-pengaturan #riwayat,
+body.view-pengaturan #draf-banner{display:none!important}
+
+/* Tombol kembali & tautan Pengaturan untuk layar kecil */
+.btn-kembali{display:none}
+body.view-pengaturan .btn-kembali{display:inline-block}
+.top-set{display:none;text-decoration:none}
+@media(max-width:860px){.top-set{display:inline-block}}
+</style>
+<!-- ============ AKHIR PEMISAH HALAMAN PENGATURAN ============ -->
 </head>
 <body>
 <aside class="side">
@@ -463,6 +483,7 @@ html[data-theme="dark"] .dept-step{border-color:#4a3a2e}
       <h1>Dashboard Laporan Triwulan Pelayanan Jemaat</h1>
       <p>Pemuda Advent Daerah Sumatera Kawasan Utara (DSKU)</p>
     </div>
+    <a href="#pengaturan" class="btn-set ghost top-set">⚙ Pengaturan</a>
   </header>
 
   <main class="wrap">
@@ -571,11 +592,12 @@ html[data-theme="dark"] .dept-step{border-color:#4a3a2e}
       </div>
     </section>
 
-    <!-- ============ TAMBAHAN BARU: PENGATURAN ============ -->
+    <!-- ============ PENGATURAN (halaman tersendiri, tampil hanya saat menu Pengaturan diklik) ============ -->
     <section class="card" id="pengaturan">
       <h2 class="card-title">
         <span>Pengaturan</span>
         <small>Akun, keamanan, dan tampilan dashboard</small>
+        <a href="#identitas" class="btn-set ghost btn-kembali" style="text-decoration:none;padding:7px 14px;font-size:.82rem">&larr; Kembali ke Dashboard</a>
       </h2>
 
       <div class="set-grid">
@@ -1426,5 +1448,32 @@ html[data-theme="dark"] .dept-step{border-color:#4a3a2e}
 })();
 </script>
 <!-- ============ AKHIR SCRIPT FITUR TAMBAHAN ============ -->
+
+<!-- ============ PEMISAH HALAMAN PENGATURAN: SCRIPT (#pengaturan = halaman Pengaturan, selain itu = dashboard) ============ -->
+<script>
+(function(){
+  function route(){
+    var h = location.hash.slice(1);
+    var s = h === 'pengaturan';
+    var was = document.body.classList.contains('view-pengaturan');
+    document.body.classList.toggle('view-pengaturan', s);
+
+    var links = document.querySelectorAll('.side nav a[href^="#"]');
+    if (s) links.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#pengaturan'); });
+
+    if (s && !was){
+      window.scrollTo(0, 0);
+    } else if (!s && was){
+      var t = h && document.getElementById(h);
+      if (t) setTimeout(function(){ t.scrollIntoView(); }, 0);
+      else window.scrollTo(0, 0);
+    }
+  }
+  window.addEventListener('hashchange', route);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route);
+  else route();
+})();
+</script>
+<!-- ============ AKHIR SCRIPT PEMISAH HALAMAN PENGATURAN ============ -->
 </body>
 </html>
