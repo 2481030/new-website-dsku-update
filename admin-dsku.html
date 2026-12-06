@@ -132,11 +132,11 @@ button:focus-visible,.tab:focus-visible{outline:2px solid var(--br);outline-offs
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 code{background:var(--soft2);color:var(--brd);padding:2px 6px;border-radius:5px;font-size:.84em;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
 
-/* NEWS MEDIA PICKER & PREVIEW */
+/* STRICT SEPARATE SOURCE UI FOR NEWS */
 .img-box{margin-top:14px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:10px}
 .img-mode-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .img-mode-btns{display:inline-flex;background:var(--soft);padding:3px;border-radius:8px;border:1px solid var(--line)}
-.mode-btn{border:0;background:none;padding:5px 11px;border-radius:6px;font:inherit;font-size:.78rem;font-weight:600;color:var(--mut);cursor:pointer;transition:all .15s}
+.mode-btn{border:0;background:none;padding:5px 12px;border-radius:6px;font:inherit;font-size:.78rem;font-weight:600;color:var(--mut);cursor:pointer;transition:all .15s}
 .mode-btn.active{background:#fff;color:var(--brd);box-shadow:var(--shadow-sm)}
 .img-preview-wrap{display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .img-thumb{width:96px;height:68px;border-radius:8px;object-fit:cover;border:1px solid var(--line);background:var(--soft);flex:none}
@@ -294,15 +294,20 @@ const D={
 let M;
 try{M={...D,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{M=structuredClone(D)}
 if(!Array.isArray(M.news))M.news=[];
-M.news=M.news.map(n=>({
-  title:n.title||"",
-  cat:n.cat||"DSKU",
-  img:n.img||"",
-  mode:n.mode||((/^https?:\/\//i.test(n.img||"")||/^data:image\//i.test(n.img||""))?"link":"folder")
-}));
+M.news=M.news.map(n=>{
+  const img=n.img||"";
+  const inferredMode=/^https?:\/\//i.test(img)?"link":"folder";
+  const mode=n.mode==="link"||n.mode==="folder"?n.mode:inferredMode;
+  return{
+    title:n.title||"",
+    cat:n.cat||"DSKU",
+    img:mode==="link"&&/^data:image\//i.test(img)?"":img,
+    mode
+  };
+});
 
 /* Cache file gambar dari folder lokal yang dipilih pengguna */
-let folderFiles=[]; // [{ name, relPath, url }]
+let folderFiles=[];
 
 /* PROFESSIONAL TOAST NOTIFICATION ENGINE */
 const TOAST_ICONS={
@@ -362,7 +367,7 @@ const persist=()=>{
     mark(false);
     return true;
   }catch{
-    notify("Gagal Menyimpan","Ukuran data (mungkin gambar embed) melebihi batas penyimpanan browser. Gunakan path folder atau link URL.","error");
+    notify("Gagal Menyimpan","Penyimpanan browser penuh atau diblokir.","error");
     return false;
   }
 };
@@ -452,24 +457,27 @@ function drawTabs(){
 
 const F=(l,p,v,t="text",ph="")=>`<label>${l}<input type="${t}" data-p="${p}" value="${esc(v)}" placeholder="${esc(ph)}"></label>`;
 
-function resolvePreviewSrc(imgVal){
+function resolvePreviewSrc(n){
+  const imgVal=(n?.img||"").trim();
   if(!imgVal)return"";
-  if(/^https?:\/\//i.test(imgVal)||/^data:image\//i.test(imgVal))return imgVal;
+  if(n.mode==="link"){
+    return /^https?:\/\//i.test(imgVal)?imgVal:"";
+  }
   const matched=folderFiles.find(f=>f.relPath===imgVal||f.name===imgVal||`images/${f.name}`===imgVal);
   if(matched)return matched.url;
   return imgVal;
 }
 
 function renderNewsRow(n,i){
-  const mode=n.mode||"folder";
-  const previewSrc=resolvePreviewSrc(n.img);
+  const mode=n.mode==="link"?"link":"folder";
+  const previewSrc=resolvePreviewSrc(n);
   const folderOptions=folderFiles.length
-    ? `<option value="">-- Pilih foto dari folder yang dibuka --</option>` +
+    ? `<option value="">-- Pilih file dari folder yang dibuka --</option>` +
       folderFiles.map(f=>`<option value="${esc(f.relPath)}" ${n.img===f.relPath?"selected":""}>${esc(f.relPath)}</option>`).join("")
     : `<option value="">Belum ada folder dipilih (klik "Buka Folder Foto")</option>`;
 
   return `
-    <div class="row">
+    <div class="row" data-news-row="${i}">
       <div class="g2">
         ${F("Judul berita",`news.${i}.title`,n.title,"text","Masukkan judul berita")}
         ${F("Label kategori",`news.${i}.cat`,n.cat,"text","Mis. DSKU / Campore")}
@@ -479,31 +487,20 @@ function renderNewsRow(n,i){
         <div class="img-mode-bar">
           <span style="font-size:.82rem;font-weight:700;color:var(--brd)">Sumber Foto Berita</span>
           <div class="img-mode-btns" role="group" aria-label="Pilih sumber foto">
-            <button type="button" class="mode-btn ${mode==="folder"?"active":""}" data-mode="${i}:folder">Folder Sendiri</button>
-            <button type="button" class="mode-btn ${mode==="link"?"active":""}" data-mode="${i}:link">Link URL Foto</button>
+            <button type="button" class="mode-btn ${mode==="folder"?"active":""}" data-mode="${i}:folder">Folder</button>
+            <button type="button" class="mode-btn ${mode==="link"?"active":""}" data-mode="${i}:link">Link</button>
           </div>
         </div>
 
         ${mode==="folder" ? `
-          <div class="g2">
-            <div>
-              <label style="margin-top:4px">Pilih file dari folder lokal</label>
-              <select data-pick-folder="${i}">${folderOptions}</select>
-            </div>
-            <div>
-              <label style="margin-top:4px">Atau pilih langsung 1 file foto</label>
-              <label class="btn sm" style="margin-top:0;display:inline-flex">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                Pilih File Foto
-                <input type="file" accept="image/*" data-file-idx="${i}" hidden>
-              </label>
-            </div>
-          </div>
-          <label style="margin-top:10px">Lokasi / Nama file di folder website (mis. <code>images/kegiatan-1.jpg</code>)
+          <label style="margin-top:4px">Pilih file dari folder lokal
+            <select data-pick-folder="${i}">${folderOptions}</select>
+          </label>
+          <label style="margin-top:10px">Lokasi / Nama file di folder (mis. <code>images/kegiatan-1.jpg</code>)
             <input type="text" data-p="news.${i}.img" value="${esc(n.img)}" placeholder="images/nama-foto.jpg">
           </label>
         ` : `
-          <label style="margin-top:4px">Link URL Gambar (https://...)
+          <label style="margin-top:4px">Link URL Gambar (hanya tautan <code>http://</code> atau <code>https://</code>)
             <input type="url" data-p="news.${i}.img" value="${esc(n.img)}" placeholder="https://contoh.com/gambar-berita.jpg">
           </label>
         `}
@@ -517,8 +514,8 @@ function renderNewsRow(n,i){
           <div class="img-meta">
             <b>${esc(n.img||"Belum ada foto dipilih")}</b>
             <span>${mode==="link"
-              ? "Menggunakan tautan URL eksternal."
-              : "Pastikan file foto tersedia di folder hosting (mis. folder images/) saat publikasi."
+              ? "Mode Link: khusus URL gambar eksternal."
+              : "Mode Folder: khusus lokasi/nama file di folder website Anda."
             }</span>
           </div>
         </div>
@@ -573,7 +570,7 @@ function draw(){
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">
           <div>
             <h2 style="margin-bottom:2px">Berita tambahan</h2>
-            <p class="mut" style="margin:0">Tambahkan foto dari folder lokal Anda atau masukkan link URL gambar.</p>
+            <p class="mut" style="margin:0">Pilih mode <b>Folder</b> untuk file dari folder Anda, atau <b>Link</b> untuk URL gambar.</p>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <span class="dir-status ${folderFiles.length?"ready":""}">${folderFiles.length?`${folderFiles.length} foto terdeteksi di folder`:"Folder lokal belum dipilih"}</span>
@@ -584,7 +581,9 @@ function draw(){
             </label>
           </div>
         </div>
-        ${M.news.map((n,i)=>renderNewsRow(n,i)).join("")||'<p class="mut" style="margin-top:14px;padding:18px;background:var(--soft);border-radius:10px;text-align:center">Belum ada berita tambahan yang dibuat.</p>'}
+        <div id="news-list">
+          ${M.news.map((n,i)=>renderNewsRow(n,i)).join("")||'<p class="mut" style="margin-top:14px;padding:18px;background:var(--soft);border-radius:10px;text-align:center">Belum ada berita tambahan yang dibuat.</p>'}
+        </div>
         <button class="btn p" type="button" data-add="news">+ Tambah berita baru</button>
       </div>`;
   }
@@ -645,6 +644,32 @@ const setp=(path,val)=>{
   o[k.at(-1)]=val;
 };
 
+function refreshNewsPreview(idx){
+  const item=M.news[idx];
+  const rowEl=$(`[data-news-row="${idx}"]`);
+  if(!rowEl||!item)return;
+  const metaB=rowEl.querySelector(".img-meta b");
+  const previewWrap=rowEl.querySelector(".img-preview-wrap");
+  if(metaB)metaB.textContent=item.img||"Belum ada foto dipilih";
+  const src=resolvePreviewSrc(item);
+  if(previewWrap){
+    previewWrap.innerHTML=`
+      ${src
+        ? `<img class="img-thumb" src="${esc(src)}" alt="Preview foto berita" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">
+           <div class="img-thumb-empty" style="display:none">Preview tidak tersedia</div>`
+        : `<div class="img-thumb-empty">Tanpa foto</div>`
+      }
+      <div class="img-meta">
+        <b>${esc(item.img||"Belum ada foto dipilih")}</b>
+        <span>${item.mode==="link"
+          ? "Mode Link: khusus URL gambar eksternal."
+          : "Mode Folder: khusus lokasi/nama file di folder website Anda."
+        }</span>
+      </div>
+    `;
+  }
+}
+
 $("#tabs").onclick=e=>{
   const btn=e.target.closest("[data-t]");
   if(btn){tab=btn.dataset.t;drawTabs();draw()}
@@ -656,22 +681,7 @@ $("#panel").addEventListener("input",e=>{
     mark(true);
     setp(p,e.target.type==="checkbox"?e.target.checked:(e.target.type==="number"?+e.target.value:e.target.value));
     if(p.startsWith("news.")&&p.endsWith(".img")){
-      const idx=+p.split(".")[1];
-      const rowEl=e.target.closest(".row");
-      const thumb=rowEl?.querySelector(".img-thumb");
-      const empty=rowEl?.querySelector(".img-thumb-empty");
-      const metaB=rowEl?.querySelector(".img-meta b");
-      const val=M.news[idx]?.img||"";
-      if(metaB)metaB.textContent=val||"Belum ada foto dipilih";
-      const src=resolvePreviewSrc(val);
-      if(thumb&&src){
-        thumb.src=src;
-        thumb.style.display="block";
-        if(empty)empty.style.display="none";
-      }else if(thumb){
-        thumb.style.display="none";
-        if(empty)empty.style.display="grid";
-      }
+      refreshNewsPreview(+p.split(".")[1]);
     }
   }
 });
@@ -701,26 +711,11 @@ $("#panel").addEventListener("change",e=>{
       M.news[idx].img=chosen;
       M.news[idx].mode="folder";
       mark(true);
-      draw();
+      const inp=$(`[data-p="news.${idx}.img"]`);
+      if(inp)inp.value=chosen;
+      refreshNewsPreview(idx);
       notify("Foto Dipilih",`Lokasi foto diatur ke "${chosen}".`,"info");
     }
-    return;
-  }
-
-  if(e.target.dataset.fileIdx!==undefined){
-    const idx=+e.target.dataset.fileIdx;
-    const f=e.target.files[0];
-    if(!f)return;
-    const reader=new FileReader();
-    reader.onload=()=>{
-      M.news[idx].img=String(reader.result);
-      M.news[idx].mode="link";
-      mark(true);
-      draw();
-      notify("Foto Dilampirkan",`File "${f.name}" berhasil dimuat ke berita.`,"success");
-    };
-    reader.readAsDataURL(f);
-    e.target.value="";
     return;
   }
 
@@ -731,6 +726,11 @@ $("#panel").addEventListener("change",e=>{
       try{
         M={...D,...JSON.parse(t)};
         if(!Array.isArray(M.news))M.news=[];
+        M.news=M.news.map(n=>{
+          const img=n.img||"";
+          const mode=n.mode==="link"||n.mode==="folder"?n.mode:(/^https?:\/\//i.test(img)?"link":"folder");
+          return{title:n.title||"",cat:n.cat||"DSKU",img:mode==="link"&&/^data:image\//i.test(img)?"":img,mode};
+        });
         persist();
         draw();
         notify("Impor Berhasil",`Data dari "${f.name}" berhasil dimuat.`,"success");
@@ -746,8 +746,14 @@ $("#panel").addEventListener("click",async e=>{
   const modeBtn=e.target.closest("[data-mode]");
   if(modeBtn){
     const[idx,newMode]=modeBtn.dataset.mode.split(":");
-    M.news[+idx].mode=newMode;
-    draw();
+    const item=M.news[+idx];
+    if(item&&item.mode!==newMode){
+      item.mode=newMode;
+      item.img="";
+      mark(true);
+      draw();
+      notify("Sumber Foto Diubah",newMode==="link"?"Sekarang khusus input Link URL.":"Sekarang khusus input lokasi file Folder.","info");
+    }
     return;
   }
 
@@ -760,7 +766,7 @@ $("#panel").addEventListener("click",async e=>{
   if(d.add==="news"){
     M.news.push({title:"",cat:"DSKU",img:"",mode:"folder"});
     mark(true);draw();
-    notify("Item Ditambahkan","Kolom berita baru siap diisi dengan foto folder atau link.","info");
+    notify("Item Ditambahkan","Kolom berita baru siap diisi dengan mode Folder atau Link.","info");
   }
   if(d.add==="faq"){
     M.faq.push({q:"",a:""});
