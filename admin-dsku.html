@@ -157,8 +157,6 @@ code{background:var(--soft2);color:var(--brd);padding:2px 6px;border-radius:5px;
 .img-meta{flex:1;min-width:160px}
 .img-meta b{display:block;font-size:.84rem;color:var(--text);word-break:break-all}
 .img-meta span{display:block;font-size:.76rem;color:var(--mut);margin-top:2px}
-.dir-status{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:5px 10px;border-radius:7px;background:var(--soft);color:var(--mut);border:1px solid var(--line)}
-.dir-status.ready{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
 
 /* PROFESSIONAL TOAST NOTIFICATIONS */
 #toast-box{position:fixed;top:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none;max-width:360px;width:calc(100% - 44px)}
@@ -324,13 +322,37 @@ const D={
   ]
 };
 
+function toDatetimeLocal(val){
+  if(!val)return D.deadline;
+  const s=String(val).trim();
+  const m=s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+  if(m)return `${m[1]}T${m[2]}`;
+  const d=new Date(s);
+  if(Number.isNaN(d.getTime()))return D.deadline;
+  const pad=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function parseTargetDate(val){
+  const localStr=toDatetimeLocal(val);
+  const m=localStr.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+  if(!m)return new Date(val);
+  return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0,0);
+}
+
 function normalizeData(raw){
   const src=(raw&&typeof raw==="object"&&!raw.error)?raw:{};
   const merged={
     ...D,
     ...src,
+    deadline:toDatetimeLocal(src.deadline??D.deadline),
     announce:{...D.announce,...(src.announce||{})},
-    stats:{...D.stats,...(src.stats||{})}
+    stats:{
+      clubs:Number.isFinite(Number(src.stats?.clubs))?Number(src.stats.clubs):D.stats.clubs,
+      members:Number.isFinite(Number(src.stats?.members))?Number(src.stats.members):D.stats.members,
+      mg:Number.isFinite(Number(src.stats?.mg))?Number(src.stats.mg):D.stats.mg,
+      bakor:Number.isFinite(Number(src.stats?.bakor))?Number(src.stats.bakor):D.stats.bakor
+    }
   };
   if(!Array.isArray(merged.news))merged.news=[];
   merged.news=merged.news.map(n=>{
@@ -438,12 +460,12 @@ async function persistAll(){
 }
 
 async function pullRemoteData(){
-  if(!API_URL)return;
+  if(!API_URL||dirty)return;
   try{
     const res=await fetch(API_URL+"?t="+Date.now(),{cache:"no-store"});
     if(!res.ok)return;
     const remote=await res.json();
-    if(remote&&typeof remote==="object"&&!remote.error&&Object.keys(remote).length){
+    if(!dirty&&remote&&typeof remote==="object"&&!remote.error&&Object.keys(remote).length){
       M=normalizeData(remote);
       persistLocal();
       if(!$("#av").hidden)draw();
@@ -619,13 +641,15 @@ function renderNewsRow(n,i){
 function draw(){
   const p=$("#panel");
   if(tab==="ov"){
-    const dl=Math.ceil((new Date(M.deadline)-Date.now())/864e5),on=M.announce.on&&M.announce.text;
+    const target=parseTargetDate(M.deadline);
+    const dl=Math.ceil((target.getTime()-Date.now())/864e5);
+    const on=M.announce.on&&M.announce.text;
     p.innerHTML=`
       <div class="cards">
         <div class="kpi"><small>Pengumuman</small><strong class="${on?"on":"off"}">${on?"Aktif":"Nonaktif"}</strong><span>Bar bawah website</span></div>
         <div class="kpi"><small>Berita tambahan</small><strong>${M.news.length}</strong><span>di luar berita bawaan</span></div>
         <div class="kpi"><small>Tanya Jawab</small><strong>${M.faq.length}</strong><span>pertanyaan tampil</span></div>
-        <div class="kpi"><small>Countdown</small><strong>${isNaN(dl)?"-":Math.max(dl,0)}</strong><span>hari menuju batas pendaftaran</span></div>
+        <div class="kpi"><small>Countdown</small><strong>${Number.isNaN(dl)?"-":Math.max(dl,0)}</strong><span>hari menuju batas pendaftaran</span></div>
       </div>
       <div class="two">
         <div class="panel">
@@ -678,7 +702,7 @@ function draw(){
           ${F("Bakor PA Wilayah","stats.bakor",M.stats.bakor,"number")}
         </div>
         <h2 style="margin-top:24px">Batas pendaftaran</h2>
-        ${F("Tanggal dan jam berakhir (countdown)","deadline",M.deadline,"datetime-local")}
+        ${F("Tanggal dan jam berakhir (countdown)","deadline",toDatetimeLocal(M.deadline),"datetime-local")}
       </div>`;
   }
   if(tab==="faq"){
@@ -755,14 +779,51 @@ $("#tabs").onclick=e=>{
   if(btn){tab=btn.dataset.t;drawTabs();draw()}
 };
 
-$("#panel").addEventListener("input",e=>{
-  const p=e.target.dataset.p;
-  if(p){
-    mark(true);
-    setp(p,e.target.type==="checkbox"?e.target.checked:(e.target.type==="number"?+e.target.value:e.target.value));
-    if(p.startsWith("news.")&&p.endsWith(".img")){
-      refreshNewsPreview(+p.split(".")[1]);
+function handleFieldUpdate(el){
+  const p=el.dataset.p;
+  if(!p)return;
+  let val;
+  if(el.type==="checkbox")val=el.checked;
+  else if(el.type==="number")val=el.value===""?0:+el.value;
+  else if(p==="deadline")val=toDatetimeLocal(el.value);
+  else val=el.value;
+
+  mark(true);
+  setp(p,val);
+  if(p.startsWith("news.")&&p.endsWith(".img")){
+    refreshNewsPreview(+p.split(".")[1]);
+  }
+}
+
+$("#panel").addEventListener("input",e=>handleFieldUpdate(e.target));
+$("#panel").addEventListener("change",e=>{
+  if(e.target.dataset.p)handleFieldUpdate(e.target);
+
+  if(e.target.dataset.uploadFile!==undefined){
+    const idx=+e.target.dataset.uploadFile;
+    const file=e.target.files?.[0];
+    if(file){
+      attachPhotoFromFile(idx,file);
     }
+    e.target.value="";
+    return;
+  }
+
+  if(e.target.id==="imp"){
+    const f=e.target.files[0];
+    if(!f)return;
+    f.text().then(async t=>{
+      try{
+        M=normalizeData(JSON.parse(t));
+        mark(false);
+        draw();
+        await persistAll();
+        notify("Impor Berhasil",`Data dari "${f.name}" dimuat dan disinkronkan.`,"success");
+      }catch{
+        notify("Gagal Mengimpor","Format file JSON tidak valid atau rusak.","error");
+      }
+    });
+    e.target.value="";
   }
 });
 
@@ -788,34 +849,6 @@ $("#panel").addEventListener("drop",e=>{
     if(file&&file.type.startsWith("image/")){
       attachPhotoFromFile(+dz.dataset.dropzone,file);
     }
-  }
-});
-
-$("#panel").addEventListener("change",e=>{
-  if(e.target.dataset.uploadFile!==undefined){
-    const idx=+e.target.dataset.uploadFile;
-    const file=e.target.files?.[0];
-    if(file){
-      attachPhotoFromFile(idx,file);
-    }
-    e.target.value="";
-    return;
-  }
-
-  if(e.target.id==="imp"){
-    const f=e.target.files[0];
-    if(!f)return;
-    f.text().then(async t=>{
-      try{
-        M=normalizeData(JSON.parse(t));
-        draw();
-        await persistAll();
-        notify("Impor Berhasil",`Data dari "${f.name}" dimuat dan disinkronkan.`,"success");
-      }catch{
-        notify("Gagal Mengimpor","Format file JSON tidak valid atau rusak.","error");
-      }
-    });
-    e.target.value="";
   }
 });
 
@@ -877,6 +910,7 @@ $("#panel").addEventListener("click",async e=>{
   if(btn.id==="rs"){
     if(await askConfirm("Reset Semua Data","Semua perubahan Anda akan dikembalikan ke pengaturan awal website. Lanjutkan?","Ya, Reset Data")){
       M=normalizeData(D);
+      mark(false);
       draw();
       await persistAll();
       notify("Data Direset","Seluruh konten telah dikembalikan ke pengaturan awal.","warning");
@@ -885,6 +919,7 @@ $("#panel").addEventListener("click",async e=>{
 });
 
 $("#save").onclick=async()=>{
+  M.deadline=toDatetimeLocal(M.deadline);
   const ok=await persistAll();
   if(ok){
     notify("Perubahan Tersimpan","Data berhasil dikirim ke Google Sheets dan akan tampil ke semua perangkat.","success");
