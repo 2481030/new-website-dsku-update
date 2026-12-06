@@ -733,6 +733,8 @@ body.view-pengaturan .btn-kembali{display:inline-block}
 </div>
 
 <script src="dashboard.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script>
 /* Tambahan tampilan saja: lencana isian per departemen, kelengkapan form, dan pencarian pertanyaan.
    Tidak mengubah dashboard.js maupun data yang dikirim. */
@@ -1359,7 +1361,7 @@ body.view-pengaturan .btn-kembali{display:inline-block}
         '<option value="I">Triwulan I</option><option value="II">Triwulan II</option>' +
         '<option value="III">Triwulan III</option><option value="IV">Triwulan IV</option>' +
       '</select>' +
-      '<button type="button" class="btn-set ghost" id="rw-csv">Ekspor CSV</button>' +
+      '<button type="button" class="btn-set ghost" id="rw-pdf">Unduh PDF</button>' +
       '<button type="button" class="btn-set ghost" id="rw-cetak">Cetak</button>' +
       '<span class="rw-info" id="rw-info"></span>';
     var kosong = document.createElement('div');
@@ -1392,23 +1394,164 @@ body.view-pengaturan .btn-kembali{display:inline-block}
     new MutationObserver(saring).observe(tb, { childList:true });
     saring();
 
-    $('rw-csv').addEventListener('click', function(){
-      var rows = barisData().filter(function(r){ return r.style.display !== 'none'; });
-      if (!rows.length){ alert('Belum ada laporan yang bisa diekspor.'); return; }
-      var heads = [].map.call(rw.querySelectorAll('thead th'), function(th){ return th.textContent.trim(); });
-      var kol = heads.length - 1;
-      function sel(t){ return '"' + String(t).replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"'; }
-      var lines = [heads.slice(0, kol).map(sel).join(',')];
-      rows.forEach(function(r){
-        lines.push([].slice.call(r.children, 0, kol).map(function(td){ return sel(td.textContent); }).join(','));
+    /* ---- UNDUH PDF: kop cokelat, kotak info, tabel selang-seling, nomor halaman ---- */
+    function muatLogo(src){
+      return new Promise(function(resolve){
+        var img = new Image();
+        img.onload = function(){
+          try {
+            var c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            c.getContext('2d').drawImage(img, 0, 0);
+            resolve({ data: c.toDataURL('image/png'), w: img.naturalWidth, h: img.naturalHeight });
+          } catch(e){ resolve(null); }
+        };
+        img.onerror = function(){ resolve(null); };
+        img.src = src;
       });
-      var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type:'text/csv;charset=utf-8;' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'riwayat-laporan-triwulan.csv';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-      alert('Riwayat berhasil diekspor ke CSV.');
+    }
+    $('rw-pdf').addEventListener('click', async function(){
+      var tombol = this, labelAwal = tombol.textContent;
+      var rows = barisData().filter(function(r){ return r.style.display !== 'none'; });
+      if (!rows.length){ alert('Belum ada laporan yang bisa diunduh.'); return; }
+      if (!window.jspdf || !window.jspdf.jsPDF){
+        alert('Gagal memuat pustaka PDF. Periksa koneksi internet lalu muat ulang halaman.');
+        return;
+      }
+      tombol.disabled = true; tombol.textContent = 'Membuat PDF...';
+      try {
+        var jsPDF = window.jspdf.jsPDF;
+        var doc = new jsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+        var W = doc.internal.pageSize.getWidth();
+        var H = doc.internal.pageSize.getHeight();
+        var M = 40;
+        var COK = [113,55,25], COK_TUA = [63,30,12], EMAS = [217,119,6], KRIM = [250,245,238], GARIS = [232,225,216], TEKS = [28,36,48], ABU = [107,114,128];
+
+        var logo = await muatLogo('images/dsku.png');
+
+        /* ----- Kop halaman pertama ----- */
+        doc.setFillColor(COK[0], COK[1], COK[2]);
+        doc.rect(0, 0, W, 88, 'F');
+        doc.setFillColor(EMAS[0], EMAS[1], EMAS[2]);
+        doc.rect(0, 88, W, 4, 'F');
+
+        var xTeks = M;
+        if (logo){
+          var lh = 56, lw = lh * (logo.w / logo.h);
+          if (lw > 90){ lw = 90; lh = lw * (logo.h / logo.w); }
+          doc.addImage(logo.data, 'PNG', M, (88 - lh) / 2, lw, lh);
+          xTeks = M + lw + 16;
+        }
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(19);
+        doc.text('RIWAYAT LAPORAN TRIWULAN', xTeks, 40);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
+        doc.text('Pemuda Advent Daerah Sumatera Kawasan Utara (DSKU)', xTeks, 58);
+        doc.setFontSize(9);
+        doc.text('Dashboard Laporan Triwulan Pelayanan Jemaat', xTeks, 73);
+
+        /* ----- Kotak informasi ----- */
+        var u = window.__dskuUser || null, nama = '';
+        if (u){ var md = u.user_metadata || {}; nama = md.full_name || md.nama || u.email || ''; }
+        if (!nama){
+          var lb = document.getElementById('pengisi-label');
+          nama = lb ? lb.textContent.replace(/^\s*Pengisi:\s*/i, '').trim() : '';
+          if (/memuat/i.test(nama)) nama = '';
+        }
+        var sekarang = new Date();
+        var tglCetak = sekarang.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' }) +
+                       ', ' + sekarang.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' }) + ' WIB';
+        var qv = $('rw-cari').value.trim(), tv = $('rw-tw').value;
+        var filter = [];
+        if (tv) filter.push('Triwulan ' + tv);
+        if (qv) filter.push('Pencarian "' + qv + '"');
+
+        var yBox = 110, hBox = 58;
+        doc.setFillColor(KRIM[0], KRIM[1], KRIM[2]);
+        doc.setDrawColor(GARIS[0], GARIS[1], GARIS[2]);
+        doc.roundedRect(M, yBox, W - M * 2, hBox, 8, 8, 'FD');
+        doc.setFillColor(EMAS[0], EMAS[1], EMAS[2]);
+        doc.roundedRect(M, yBox, 5, hBox, 2, 2, 'F');
+
+        function pasangan(label, nilai, x, y){
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(ABU[0], ABU[1], ABU[2]);
+          doc.text(label.toUpperCase(), x, y);
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(COK_TUA[0], COK_TUA[1], COK_TUA[2]);
+          doc.text(String(nilai), x, y + 15, { maxWidth: (W - M * 2) / 2 - 30 });
+        }
+        var xKiri = M + 22, xKanan = M + (W - M * 2) / 2 + 10;
+        pasangan('Dicetak oleh', nama || '-', xKiri, yBox + 22);
+        pasangan('Tanggal cetak', tglCetak, xKanan, yBox + 22);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(ABU[0], ABU[1], ABU[2]);
+        doc.text('Jumlah laporan: ' + rows.length + '   |   Filter: ' + (filter.length ? filter.join(', ') : 'Semua data'),
+                 xKiri, yBox + hBox - 8);
+
+        /* ----- Tabel ----- */
+        var badan = rows.map(function(r, i){
+          var sel = [].slice.call(r.children, 1, 6).map(function(td){ return td.textContent.replace(/\s+/g, ' ').trim(); });
+          return [String(i + 1)].concat(sel);
+        });
+
+        doc.autoTable({
+          startY: yBox + hBox + 18,
+          head: [['No', 'Jemaat', 'Distrik', 'Nama Pendeta', 'Triwulan & Tahun', 'Tanggal Input']],
+          body: badan,
+          margin: { top: 56, left: M, right: M, bottom: 50 },
+          theme: 'grid',
+          styles: { font: 'helvetica', fontSize: 10, cellPadding: { top: 9, bottom: 9, left: 10, right: 10 },
+                    lineColor: GARIS, lineWidth: 0.6, textColor: TEKS, valign: 'middle', overflow: 'linebreak' },
+          headStyles: { fillColor: COK, textColor: [255,255,255], fontStyle: 'bold', fontSize: 10.5, lineColor: COK },
+          alternateRowStyles: { fillColor: [251,247,242] },
+          columnStyles: {
+            0: { halign: 'center', cellWidth: 38, fontStyle: 'bold', textColor: COK },
+            4: { halign: 'center' },
+            5: { halign: 'center' }
+          },
+          didParseCell: function(d){
+            if (d.section === 'head' && (d.column.index === 0 || d.column.index >= 4)) d.cell.styles.halign = 'center';
+          },
+          didDrawPage: function(d){
+            if (d.pageNumber > 1){
+              doc.setFillColor(COK[0], COK[1], COK[2]);
+              doc.rect(0, 0, W, 34, 'F');
+              doc.setFillColor(EMAS[0], EMAS[1], EMAS[2]);
+              doc.rect(0, 34, W, 3, 'F');
+              doc.setTextColor(255, 255, 255);
+              doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+              doc.text('RIWAYAT LAPORAN TRIWULAN', M, 22);
+              doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+              doc.text('Pemuda Advent DSKU', W - M, 22, { align: 'right' });
+            }
+          }
+        });
+
+        /* ----- Ringkasan di bawah tabel ----- */
+        var yAkhir = doc.lastAutoTable.finalY + 18;
+        if (yAkhir < H - 70){
+          doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(ABU[0], ABU[1], ABU[2]);
+          doc.text('Total ' + rows.length + ' laporan triwulan tercatat pada daftar ini.', M, yAkhir);
+        }
+
+        /* ----- Footer & nomor halaman di semua halaman ----- */
+        var total = doc.getNumberOfPages();
+        for (var p = 1; p <= total; p++){
+          doc.setPage(p);
+          doc.setDrawColor(EMAS[0], EMAS[1], EMAS[2]); doc.setLineWidth(1);
+          doc.line(M, H - 34, W - M, H - 34);
+          doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(ABU[0], ABU[1], ABU[2]);
+          doc.text('Dokumen ini dibuat otomatis dari Dashboard Laporan Triwulan Pemuda Advent DSKU', M, H - 20);
+          doc.setFont('helvetica', 'bold');
+          doc.text('Halaman ' + p + ' dari ' + total, W - M, H - 20, { align: 'right' });
+        }
+
+        var tgl = sekarang.getFullYear() + '-' + String(sekarang.getMonth() + 1).padStart(2, '0') + '-' + String(sekarang.getDate()).padStart(2, '0');
+        doc.save('riwayat-laporan-triwulan-' + tgl + '.pdf');
+        alert('Riwayat berhasil diunduh sebagai PDF.');
+      } catch(err){
+        alert('Gagal membuat PDF: ' + (err && err.message ? err.message : 'terjadi kesalahan'));
+      } finally {
+        tombol.disabled = false; tombol.textContent = labelAwal;
+      }
     });
     $('rw-cetak').addEventListener('click', function(){
       document.body.classList.add('print-riwayat');
