@@ -550,19 +550,21 @@ async function persistAll(manual=false){
   return ok;
 }
 async function pullRemoteData(){
-  if(!API_URL||dirty)return;
+  if(!API_URL||dirty)return true;
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
   try{
-    const res=await fetch(API_URL+"?t="+Date.now(),{cache:"no-store"});
-    if(!res.ok)return;
+    const res=await fetch(API_URL+"?t="+Date.now(),{cache:"no-store",signal:ctl.signal});
+    if(!res.ok)return false;
     const remote=await res.json();
-    if(!dirty&&remote&&typeof remote==="object"&&!remote.error&&Object.keys(remote).length){
+    if(remote&&typeof remote==="object"&&!remote.error&&Object.keys(remote).length){
       M=normalizeData(remote);
       persistLocal();
       syncLastGood();
       lastSent=JSON.stringify({data:buildPayload()});
-      if(!$("#av").hidden)draw();
     }
-  }catch{}
+    return true;
+  }catch{return false}
+  finally{clearTimeout(to)}
 }
 /* Tombol "Simpan sekarang" / Ctrl+S: kirim segera tanpa menunggu jeda */
 async function save(){
@@ -973,10 +975,18 @@ const touchSession=()=>{if(isLoggedIn())sessionStorage.setItem(SES,String(Date.n
 document.addEventListener("click",touchSession);
 document.addEventListener("input",touchSession);
 
-function show(on){
+/* Data terbaru dari server dimuat DULU sebelum form bisa diedit,
+   agar hasil edit tidak ditimpa data lama dan data server tidak tertimpa data perangkat. */
+async function show(on){
   $("#lv").hidden=on;
   $("#av").hidden=!on;
-  if(on){drawTabs();draw();pullRemoteData()}
+  if(!on)return;
+  drawTabs();
+  $("#panel").innerHTML='<div class="panel"><p class="mut" style="margin:0">Memuat data terbaru dari server…</p></div>';
+  const ok=await pullRemoteData();
+  if($("#av").hidden)return;
+  draw();
+  if(!ok)notify("Memakai data di perangkat ini","Data terbaru dari server gagal dimuat. Periksa koneksi lalu muat ulang halaman sebelum mengedit.","warning");
 }
 function setLoginErr(msg){
   const box=$("#lm");
