@@ -4,7 +4,7 @@
   window.__dskuSiteApplied = true;
 
   const API_URL =
-    "https://script.google.com/macros/s/AKfycbwPX6RGYCsSkr1OUmPT5l623FECZI_Mq4kPOFwTmzyUhwGPK0WyyGccfbzwJivKU4ZE/exec";
+    "https://script.google.com/macros/s/AKfycbxZ3u7ScH2MMP1r9h8yw18zlqm4rW0GQRNARzxQu0fwEZDfEV46PaB1IZq-3ocJglyA/exec";
 
   const $ = (s) => document.querySelector(s);
   const esc = (v) =>

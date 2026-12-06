@@ -272,7 +272,7 @@ code{background:var(--soft2);color:var(--brd);padding:2px 6px;border-radius:5px;
 
 <script>
 const HASH="f22fd9cc6e18e0e5d492f57cbae89808acc3330d22aae04ef487ddf384808a4b",KEY="dsku-site",SES="dsku-admin";
-const API_URL="https://script.google.com/macros/s/AKfycbwPX6RGYCsSkr1OUmPT5l623FECZI_Mq4kPOFwTmzyUhwGPK0WyyGccfbzwJivKU4ZE/exec";
+const API_URL="https://script.google.com/macros/s/AKfycbxZ3u7ScH2MMP1r9h8yw18zlqm4rW0GQRNARzxQu0fwEZDfEV46PaB1IZq-3ocJglyA/exec";
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 window.hashPw=async p=>console.log(await sha(p));
