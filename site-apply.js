@@ -1,7 +1,10 @@
-/* Membaca site-data.json dan menerapkannya ke index.html agar perubahan terlihat oleh pengunjung. */
+/* Membaca data dari Google Apps Script / site-data.json dan menerapkannya ke index.html. */
 (async () => {
   if (window.__dskuSiteApplied) return;
   window.__dskuSiteApplied = true;
+
+  const API_URL =
+    "https://script.google.com/macros/s/AKfycbwPX6RGYCsSkr1OUmPT5l623FECZI_Mq4kPOFwTmzyUhwGPK0WyyGccfbzwJivKU4ZE/exec";
 
   const $ = (s) => document.querySelector(s);
   const esc = (v) =>
@@ -25,9 +28,21 @@
 
   let d = null;
   try {
-    const r = await fetch("site-data.json?t=" + Date.now(), { cache: "no-store" });
-    if (r.ok) d = await r.json();
+    const r = await fetch(API_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) {
+      const json = await r.json();
+      if (json && typeof json === "object" && Object.keys(json).length && !json.error) {
+        d = json;
+      }
+    }
   } catch {}
+
+  if (!d) {
+    try {
+      const r = await fetch("site-data.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) d = await r.json();
+    } catch {}
+  }
 
   try {
     const exp = Number(sessionStorage.getItem("dsku-admin") || 0);
@@ -85,7 +100,12 @@
     if (c && validFaq.length) {
       c.innerHTML = validFaq
         .map(
-          (f) => `<div class="faq-item"><button class="faq-btn" type="button"><span class="text-gray-800">${esc(f.q)}</span><div class="faq-icon"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg></div></button><div class="faq-panel">${esc(f.a)}</div></div>`
+          (f) =>
+            `<div class="faq-item"><button class="faq-btn" type="button"><span class="text-gray-800">${esc(
+              f.q
+            )}</span><div class="faq-icon"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg></div></button><div class="faq-panel">${esc(
+              f.a
+            )}</div></div>`
         )
         .join("");
       c.querySelectorAll(".faq-btn").forEach((b) => {
@@ -116,7 +136,11 @@
           ? `<img src="${esc(imgSrc)}" alt="${esc(n.title)}" loading="lazy" class="cursor-pointer">`
           : `<div class="w-full h-48 bg-stone-200 flex items-center justify-center text-stone-500 text-xs font-semibold">Tanpa Foto</div>`;
 
-        art.innerHTML = `<div class="img-wrap">${imgHtml}<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div><span class="absolute top-4 left-4 text-[10px] font-black tracking-widest uppercase text-white px-3 py-1.5 rounded-lg" style="background:var(--red)">${esc(n.cat || "DSKU")}</span></div><div class="p-6"><h3 class="text-base font-bold text-gray-900 leading-snug">${esc(n.title)}</h3></div>`;
+        art.innerHTML = `<div class="img-wrap">${imgHtml}<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div><span class="absolute top-4 left-4 text-[10px] font-black tracking-widest uppercase text-white px-3 py-1.5 rounded-lg" style="background:var(--red)">${esc(
+          n.cat || "DSKU"
+        )}</span></div><div class="p-6"><h3 class="text-base font-bold text-gray-900 leading-snug">${esc(
+          n.title
+        )}</h3></div>`;
 
         const imgEl = art.querySelector("img");
         if (imgEl) {
@@ -152,7 +176,9 @@
 
     const href = safeHref(d.announce.link);
     const contentHtml = href
-      ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${esc(d.announce.text)}</a>`
+      ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${esc(
+          d.announce.text
+        )}</a>`
       : esc(d.announce.text);
 
     bar.innerHTML =

@@ -272,6 +272,7 @@ code{background:var(--soft2);color:var(--brd);padding:2px 6px;border-radius:5px;
 
 <script>
 const HASH="f22fd9cc6e18e0e5d492f57cbae89808acc3330d22aae04ef487ddf384808a4b",KEY="dsku-site",SES="dsku-admin";
+const API_URL="https://script.google.com/macros/s/AKfycbwPX6RGYCsSkr1OUmPT5l623FECZI_Mq4kPOFwTmzyUhwGPK0WyyGccfbzwJivKU4ZE/exec";
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 window.hashPw=async p=>console.log(await sha(p));
@@ -291,20 +292,32 @@ const D={
   ]
 };
 
-let M;
-try{M={...D,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{M=structuredClone(D)}
-if(!Array.isArray(M.news))M.news=[];
-M.news=M.news.map(n=>{
-  const img=n.img||"";
-  const inferredMode=/^https?:\/\//i.test(img)?"link":"folder";
-  const mode=n.mode==="link"||n.mode==="folder"?n.mode:inferredMode;
-  return{
-    title:n.title||"",
-    cat:n.cat||"DSKU",
-    img:mode==="link"&&/^data:image\//i.test(img)?"":img,
-    mode
+function normalizeData(raw){
+  const src=(raw&&typeof raw==="object"&&!raw.error)?raw:{};
+  const merged={
+    ...D,
+    ...src,
+    announce:{...D.announce,...(src.announce||{})},
+    stats:{...D.stats,...(src.stats||{})}
   };
-});
+  if(!Array.isArray(merged.news))merged.news=[];
+  merged.news=merged.news.map(n=>{
+    const img=n.img||"";
+    const inferredMode=/^https?:\/\//i.test(img)?"link":"folder";
+    const mode=n.mode==="link"||n.mode==="folder"?n.mode:inferredMode;
+    return{
+      title:n.title||"",
+      cat:n.cat||"DSKU",
+      img:mode==="link"&&/^data:image\//i.test(img)?"":img,
+      mode
+    };
+  });
+  if(!Array.isArray(merged.faq)||!merged.faq.length)merged.faq=structuredClone(D.faq);
+  return merged;
+}
+
+let M;
+try{M=normalizeData(JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{M=normalizeData(D)}
 
 /* Cache file gambar dari folder lokal yang dipilih pengguna */
 let folderFiles=[];
@@ -361,10 +374,9 @@ function askConfirm(title, msg, okText="Ya, Hapus"){
 
 let dirty=false;
 const mark=v=>{dirty=v;$("#dirty").hidden=!v};
-const persist=()=>{
+const persistLocal=()=>{
   try{
     localStorage.setItem(KEY,JSON.stringify(M));
-    mark(false);
     return true;
   }catch{
     notify("Gagal Menyimpan","Penyimpanan browser penuh atau diblokir.","error");
@@ -372,13 +384,48 @@ const persist=()=>{
   }
 };
 
+async function persistAll(){
+  if(!persistLocal())return false;
+  try{
+    const res=await fetch(API_URL,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({data:M})
+    });
+    const out=await res.json().catch(()=>({ok:res.ok}));
+    if(!res.ok||out.ok===false){
+      notify("Tersimpan Lokal Saja",out.error||"Gagal mengirim ke Google Sheets.","warning");
+      return false;
+    }
+    mark(false);
+    return true;
+  }catch{
+    notify("Tersimpan Lokal Saja","Koneksi ke Google Apps Script gagal. Cek izin deployment Web App.","warning");
+    return false;
+  }
+}
+
+async function pullRemoteData(){
+  if(!API_URL)return;
+  try{
+    const res=await fetch(API_URL+"?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)return;
+    const remote=await res.json();
+    if(remote&&typeof remote==="object"&&!remote.error&&Object.keys(remote).length){
+      M=normalizeData(remote);
+      persistLocal();
+      if(!$("#av").hidden)draw();
+    }
+  }catch{}
+}
+
 addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 
 let fails=0,lock=0,tab="ov";
 const show=on=>{
   $("#lv").hidden=on;
   $("#av").hidden=!on;
-  if(on){drawTabs();draw()}
+  if(on){drawTabs();draw();pullRemoteData()}
 };
 
 function setLoginErr(msg){
@@ -547,9 +594,9 @@ function draw(){
         <div class="panel">
           <h2>Cara menerbitkan perubahan</h2>
           <ol class="steps">
-            <li><span>Ubah isi di menu samping, lalu klik <b>Simpan perubahan</b>.</span></li>
-            <li><span>Buka menu <b>Cadangan &amp; Publikasi</b>, unduh file <code>site-data.json</code>.</span></li>
-            <li><span>Unggah file tersebut ke folder hosting yang sama dengan <code>index.html</code>.</span></li>
+            <li><span>Ubah isi di menu samping, lalu klik <b>Simpan perubahan</b> (otomatis tersimpan ke Google Sheets).</span></li>
+            <li><span>Pengunjung di perangkat mana pun akan langsung membaca data terbaru dari Web App.</span></li>
+            <li><span>Gunakan <b>Cadangan &amp; Publikasi</b> jika ingin mengunduh atau mengimpor cadangan JSON.</span></li>
           </ol>
         </div>
       </div>`;
@@ -626,7 +673,7 @@ function draw(){
     p.innerHTML=`
       <div class="panel">
         <h2>Cadangan &amp; publikasi</h2>
-        <p class="mut">Unduh file konfigurasi ini lalu unggah ke hosting agar perubahan tampil ke semua pengunjung website.</p>
+        <p class="mut">Perubahan otomatis tersimpan ke Google Sheets saat klik <b>Simpan perubahan</b>. Anda juga bisa mengunduh atau mengimpor file JSON cadangan.</p>
         <button class="btn p" id="dl" type="button">Unduh site-data.json</button>
         <label class="btn" style="display:inline-flex;margin-top:12px">Impor file JSON<input id="imp" type="file" accept=".json" hidden></label>
         <button class="btn d" id="rs" type="button">Reset ke data awal</button>
@@ -722,18 +769,12 @@ $("#panel").addEventListener("change",e=>{
   if(e.target.id==="imp"){
     const f=e.target.files[0];
     if(!f)return;
-    f.text().then(t=>{
+    f.text().then(async t=>{
       try{
-        M={...D,...JSON.parse(t)};
-        if(!Array.isArray(M.news))M.news=[];
-        M.news=M.news.map(n=>{
-          const img=n.img||"";
-          const mode=n.mode==="link"||n.mode==="folder"?n.mode:(/^https?:\/\//i.test(img)?"link":"folder");
-          return{title:n.title||"",cat:n.cat||"DSKU",img:mode==="link"&&/^data:image\//i.test(img)?"":img,mode};
-        });
-        persist();
+        M=normalizeData(JSON.parse(t));
         draw();
-        notify("Impor Berhasil",`Data dari "${f.name}" berhasil dimuat.`,"success");
+        await persistAll();
+        notify("Impor Berhasil",`Data dari "${f.name}" dimuat dan disinkronkan.`,"success");
       }catch{
         notify("Gagal Mengimpor","Format file JSON tidak valid atau rusak.","error");
       }
@@ -786,28 +827,29 @@ $("#panel").addEventListener("click",async e=>{
   }
 
   if(btn.id==="dl"){
-    persist();
+    persistLocal();
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([JSON.stringify(M,null,2)],{type:"application/json"}));
     a.download="site-data.json";
     a.click();
     URL.revokeObjectURL(a.href);
-    notify("File Diunduh","site-data.json berhasil dibuat dan siap diunggah ke hosting.","success");
+    notify("File Diunduh","site-data.json berhasil dibuat.","success");
   }
 
   if(btn.id==="rs"){
     if(await askConfirm("Reset Semua Data","Semua perubahan Anda akan dikembalikan ke pengaturan awal website. Lanjutkan?","Ya, Reset Data")){
-      M=structuredClone(D);
-      persist();
+      M=normalizeData(D);
       draw();
+      await persistAll();
       notify("Data Direset","Seluruh konten telah dikembalikan ke pengaturan awal.","warning");
     }
   }
 });
 
-$("#save").onclick=()=>{
-  if(persist()){
-    notify("Perubahan Tersimpan","Data berhasil disimpan di browser. Jangan lupa unduh site-data.json untuk publikasi.","success");
+$("#save").onclick=async()=>{
+  const ok=await persistAll();
+  if(ok){
+    notify("Perubahan Tersimpan","Data berhasil dikirim ke Google Sheets dan akan tampil ke semua perangkat.","success");
   }
 };
 
