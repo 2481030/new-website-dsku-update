@@ -138,6 +138,15 @@ code{background:var(--soft2);color:var(--brd);padding:2px 6px;border-radius:5px;
 .img-mode-btns{display:inline-flex;background:var(--soft);padding:3px;border-radius:8px;border:1px solid var(--line)}
 .mode-btn{border:0;background:none;padding:5px 12px;border-radius:6px;font:inherit;font-size:.78rem;font-weight:600;color:var(--mut);cursor:pointer;transition:all .15s}
 .mode-btn.active{background:#fff;color:var(--brd);box-shadow:var(--shadow-sm)}
+
+/* UPLOAD DROPZONE ("KLIK UNTUK UPLOAD FOTO") */
+.upload-dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 18px;margin-top:4px;border:1.5px dashed #e5a93c;border-radius:14px;background:#fffaf1;color:#261d15;cursor:pointer;text-align:center;transition:background .2s,border-color .2s,transform .15s}
+.upload-dropzone:hover,.upload-dropzone.dragover{background:#fff4df;border-color:#d49017}
+.upload-dropzone:active{transform:scale(.99)}
+.upload-drop-ico{width:52px;height:52px;border-radius:50%;background:#f7ebd4;color:#a36a13;display:grid;place-items:center}
+.upload-drop-ico svg{width:24px;height:24px}
+.upload-drop-text{font-size:.92rem;font-weight:600;color:#261d15}
+
 .img-preview-wrap{display:flex;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
 .img-thumb{width:96px;height:68px;border-radius:8px;object-fit:cover;border:1px solid var(--line);background:var(--soft);flex:none}
 .img-thumb-empty{width:96px;height:68px;border-radius:8px;border:1px dashed #cbb8a6;background:var(--soft);color:var(--mut);font-size:.72rem;display:grid;place-items:center;text-align:center;padding:4px;flex:none}
@@ -419,6 +428,20 @@ async function pullRemoteData(){
   }catch{}
 }
 
+function attachPhotoFromFile(idx, file){
+  if(!file)return;
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const relPath=`images/${safeName}`;
+  const objUrl=URL.createObjectURL(file);
+  folderFiles=folderFiles.filter(f=>f.relPath!==relPath);
+  folderFiles.push({name:safeName,relPath,url:objUrl});
+  M.news[idx].mode="folder";
+  M.news[idx].img=relPath;
+  mark(true);
+  draw();
+  notify("Foto Dipilih",`Foto "${safeName}" siap digunakan (${relPath}).`,"success");
+}
+
 addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
 
 let fails=0,lock=0,tab="ov";
@@ -518,10 +541,6 @@ function resolvePreviewSrc(n){
 function renderNewsRow(n,i){
   const mode=n.mode==="link"?"link":"folder";
   const previewSrc=resolvePreviewSrc(n);
-  const folderOptions=folderFiles.length
-    ? `<option value="">-- Pilih foto dari folder --</option>` +
-      folderFiles.map(f=>`<option value="${esc(f.relPath)}" ${n.img===f.relPath?"selected":""}>${esc(f.relPath)}</option>`).join("")
-    : `<option value="">Belum pilih folder (klik "Pilih Folder Foto")</option>`;
 
   return `
     <div class="row" data-news-row="${i}">
@@ -540,8 +559,12 @@ function renderNewsRow(n,i){
         </div>
 
         ${mode==="folder" ? `
-          <label style="margin-top:4px">Pilih foto dari folder
-            <select data-pick-folder="${i}">${folderOptions}</select>
+          <label class="upload-dropzone" data-dropzone="${i}">
+            <div class="upload-drop-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/></svg>
+            </div>
+            <span class="upload-drop-text">Klik untuk upload foto</span>
+            <input type="file" accept="image/*" data-upload-file="${i}" hidden>
           </label>
         ` : `
           <label style="margin-top:4px">Link URL Gambar (hanya tautan <code>http://</code> atau <code>https://</code>)
@@ -559,7 +582,7 @@ function renderNewsRow(n,i){
             <b>${esc(n.img||"Belum ada foto dipilih")}</b>
             <span>${mode==="link"
               ? "Mode Link: khusus URL gambar eksternal."
-              : "Mode Folder: pilih foto langsung dari folder yang dibuka."
+              : "Mode Folder: klik area di atas untuk memilih foto dari folder Anda."
             }</span>
           </div>
         </div>
@@ -611,19 +634,9 @@ function draw(){
   if(tab==="news"){
     p.innerHTML=`
       <div class="panel">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">
-          <div>
-            <h2 style="margin-bottom:2px">Berita tambahan</h2>
-            <p class="mut" style="margin:0">Pilih foto dari folder Anda, atau pakai mode <b>Link</b> untuk URL gambar.</p>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="dir-status ${folderFiles.length?"ready":""}">${folderFiles.length?`${folderFiles.length} foto di folder`:"Folder belum dipilih"}</span>
-            <label class="btn sm" style="cursor:pointer">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              Pilih Folder Foto
-              <input id="dir-pick" type="file" webkitdirectory directory multiple accept="image/*" hidden>
-            </label>
-          </div>
+        <div style="margin-bottom:6px">
+          <h2 style="margin-bottom:2px">Berita tambahan</h2>
+          <p class="mut" style="margin:0">Klik kotak upload foto untuk memilih file dari folder Anda, atau pakai mode <b>Link</b> untuk URL gambar.</p>
         </div>
         <div id="news-list">
           ${M.news.map((n,i)=>renderNewsRow(n,i)).join("")||'<p class="mut" style="margin-top:14px;padding:18px;background:var(--soft);border-radius:10px;text-align:center">Belum ada berita tambahan yang dibuat.</p>'}
@@ -707,7 +720,7 @@ function refreshNewsPreview(idx){
         <b>${esc(item.img||"Belum ada foto dipilih")}</b>
         <span>${item.mode==="link"
           ? "Mode Link: khusus URL gambar eksternal."
-          : "Mode Folder: pilih foto langsung dari folder yang dibuka."
+          : "Mode Folder: klik area di atas untuk memilih foto dari folder Anda."
         }</span>
       </div>
     `;
@@ -730,34 +743,39 @@ $("#panel").addEventListener("input",e=>{
   }
 });
 
-$("#panel").addEventListener("change",e=>{
-  if(e.target.id==="dir-pick"){
-    const files=[...e.target.files].filter(f=>f.type.startsWith("image/"));
-    folderFiles.forEach(x=>URL.revokeObjectURL(x.url));
-    folderFiles=files.map(f=>{
-      const cleanRel=(f.webkitRelativePath||f.name).replace(/^[^/]+\//,"images/");
-      return{
-        name:f.name,
-        relPath:cleanRel.startsWith("images/")?cleanRel:`images/${f.name}`,
-        url:URL.createObjectURL(f)
-      };
-    });
-    draw();
-    notify("Folder Foto Dimuat",`${folderFiles.length} file gambar siap dipilih untuk berita.`,folderFiles.length?"success":"warning");
-    e.target.value="";
-    return;
+$("#panel").addEventListener("dragover",e=>{
+  const dz=e.target.closest("[data-dropzone]");
+  if(dz){
+    e.preventDefault();
+    dz.classList.add("dragover");
   }
+});
 
-  if(e.target.dataset.pickFolder!==undefined){
-    const idx=+e.target.dataset.pickFolder;
-    const chosen=e.target.value;
-    if(chosen){
-      M.news[idx].img=chosen;
-      M.news[idx].mode="folder";
-      mark(true);
-      refreshNewsPreview(idx);
-      notify("Foto Dipilih",`Foto "${chosen}" dipilih dari folder.`,"info");
+$("#panel").addEventListener("dragleave",e=>{
+  const dz=e.target.closest("[data-dropzone]");
+  if(dz)dz.classList.remove("dragover");
+});
+
+$("#panel").addEventListener("drop",e=>{
+  const dz=e.target.closest("[data-dropzone]");
+  if(dz){
+    e.preventDefault();
+    dz.classList.remove("dragover");
+    const file=e.dataTransfer?.files?.[0];
+    if(file&&file.type.startsWith("image/")){
+      attachPhotoFromFile(+dz.dataset.dropzone,file);
     }
+  }
+});
+
+$("#panel").addEventListener("change",e=>{
+  if(e.target.dataset.uploadFile!==undefined){
+    const idx=+e.target.dataset.uploadFile;
+    const file=e.target.files?.[0];
+    if(file){
+      attachPhotoFromFile(idx,file);
+    }
+    e.target.value="";
     return;
   }
 
@@ -788,7 +806,7 @@ $("#panel").addEventListener("click",async e=>{
       item.img="";
       mark(true);
       draw();
-      notify("Sumber Foto Diubah",newMode==="link"?"Sekarang khusus input Link URL.":"Sekarang khusus pilih foto dari Folder.","info");
+      notify("Sumber Foto Diubah",newMode==="link"?"Sekarang khusus input Link URL.":"Sekarang klik kotak untuk upload foto dari folder.","info");
     }
     return;
   }
