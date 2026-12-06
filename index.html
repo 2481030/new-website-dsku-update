@@ -667,6 +667,64 @@
         /* ─── EFEK 3D WILAYAH ─── */
         .perspective-1000 { perspective: 1000px; }
         .rotate-y-12 { transform: rotateY(12deg) rotateX(2deg); }
+
+        /* ─── ANNOUNCEMENT BAR (ADMIN SYNC) ─── */
+        #dsku-announcement-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 120;
+            background: linear-gradient(90deg, #451a03 0%, #78350f 50%, #451a03 100%);
+            color: #fff;
+            border-top: 2px solid #f59e0b;
+            box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+            padding: 12px 20px;
+        }
+        #dsku-announcement-bar .ann-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        #dsku-announcement-bar .ann-tag {
+            background: #e11d29;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        #dsku-announcement-bar .ann-link {
+            color: #fde68a;
+            text-decoration: underline;
+            font-weight: 700;
+        }
+        #dsku-announcement-bar .ann-close {
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #fff;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        html[data-theme="dark"] #dsku-announcement-bar {
+            background: linear-gradient(90deg, #111111 0%, #241c07 50%, #111111 100%);
+            border-top-color: #f0c24b;
+        }
+        html[data-theme="dark"] #dsku-announcement-bar .ann-tag {
+            background: #f0c24b;
+            color: #0a0a0a;
+        }
     </style>
 <style>
 /* ═══ TEMA GELAP + RESPONSIF + FITUR BARU ═══ */
@@ -1545,7 +1603,7 @@ img, video, iframe, svg { max-width: 100%; }
     <div class="fancy-divider opacity-30"></div>
 
     <!-- ════ PROGRAM & KEGIATAN ════ -->
-    <section class="py-24 bg-white">
+    <section class="py-24 bg-white" id="program-pelayanan">
         <div class="container mx-auto px-5">
             <div class="max-w-3xl mx-auto text-center mb-16">
                 <div class="section-eyebrow mb-4" data-aos="fade-up">Program Utama</div>
@@ -1641,7 +1699,7 @@ img, video, iframe, svg { max-width: 100%; }
     </section>
 
     <!-- ════ NEWS ════ -->
-    <section class="py-24" style="background:#f8f8f8">
+    <section class="py-24" style="background:#f8f8f8" id="pathfinder-news">
         <div class="container mx-auto px-5">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 mb-14">
                 <div>
@@ -2006,7 +2064,7 @@ img, video, iframe, svg { max-width: 100%; }
                 <!-- WILAYAH IV -->
                 <div class="group perspective-1000" data-aos="zoom-in-up" data-aos-delay="300">
                     <div class="relative transform-gpu transition-all duration-500 group-hover:rotate-y-12 group-hover:-translate-y-3 bg-gradient-to-br from-zinc-900 to-black p-8 rounded-3xl border border-amber-900/50 shadow-[0_20px_50px_rgba(0,0,0,0.5)] group-hover:shadow-[0_20px_60px_rgba(217,119,6,0.2)] h-full">
-                        <div class="absolute -top-4 -right-4 w-16 h-16 bg-amber-600 rounded-2xl flex items-center justify-center rotate-12 shadow-lg font-black text-2xl text-black">IV</div>
+                        <div class="absolute -top-4 -right-4 w-16 h-16 bg-amber-600 rounded-2xl flex items-center justify-center rotate-12 shadow-lg group-hover:rotate-0 transition-transform font-black text-2xl text-black">IV</div>
                         <h3 class="text-amber-500 font-black text-xl mb-6 flex items-center gap-2">
                             <span class="w-2 h-8 bg-amber-600 rounded-full"></span> BAKOR PA WIL IV
                         </h3>
@@ -2024,7 +2082,7 @@ img, video, iframe, svg { max-width: 100%; }
                 <!-- WILAYAH V -->
                 <div class="group perspective-1000" data-aos="zoom-in-up" data-aos-delay="400">
                     <div class="relative transform-gpu transition-all duration-500 group-hover:rotate-y-12 group-hover:-translate-y-3 bg-gradient-to-br from-zinc-900 to-black p-8 rounded-3xl border border-amber-900/50 shadow-[0_20px_50px_rgba(0,0,0,0.5)] group-hover:shadow-[0_20px_60px_rgba(217,119,6,0.2)] h-full">
-                        <div class="absolute -top-4 -right-4 w-16 h-16 bg-amber-600 rounded-2xl flex items-center justify-center rotate-12 shadow-lg font-black text-2xl text-black">V</div>
+                        <div class="absolute -top-4 -right-4 w-16 h-16 bg-amber-600 rounded-2xl flex items-center justify-center rotate-12 shadow-lg group-hover:rotate-0 transition-transform font-black text-2xl text-black">V</div>
                         <h3 class="text-amber-500 font-black text-xl mb-6 flex items-center gap-2">
                             <span class="w-2 h-8 bg-amber-600 rounded-full"></span> BAKOR PA WIL V
                         </h3>
@@ -2104,6 +2162,16 @@ img, video, iframe, svg { max-width: 100%; }
             </div>
         </div>
     </footer>
+
+    <!-- BAR PENGUMUMAN DARI ADMIN -->
+    <div id="dsku-announcement-bar" role="region" aria-label="Pengumuman DSKU" hidden>
+        <div class="ann-inner">
+            <span class="ann-tag">Pengumuman</span>
+            <span id="dsku-announcement-text"></span>
+            <a id="dsku-announcement-link" class="ann-link" href="#" target="_blank" rel="noopener" hidden>Selengkapnya &rarr;</a>
+            <button type="button" id="dsku-announcement-close" class="ann-close" aria-label="Tutup pengumuman">Tutup</button>
+        </div>
+    </div>
 
     <!-- BACK TO TOP -->
     <button id="back-to-top" aria-label="Kembali ke atas halaman" onclick="window.scrollTo({top:0,behavior:'smooth'})">
@@ -2245,9 +2313,9 @@ img, video, iframe, svg { max-width: 100%; }
         });
 
         // ─── COUNTDOWN ───
-        // GANTI tanggal di bawah ini sesuai batas akhir pendaftaran
-        const targetDate = new Date("Dec 31, 2026 00:00:00").getTime();
-        setInterval(() => {
+        // GANTI tanggal di bawah ini sesuai batas akhir pendaftaran (dapat diperbarui otomatis oleh admin via site-data.json)
+        let targetDate = new Date("Dec 31, 2026 00:00:00").getTime();
+        function updateCountdownTick() {
             const now = new Date().getTime();
             const dist = targetDate - now;
             const d = dist > 0 ? Math.floor(dist / 86400000) : 0;
@@ -2258,7 +2326,16 @@ img, video, iframe, svg { max-width: 100%; }
             document.getElementById("hours").innerText = String(h).padStart(2, '0');
             document.getElementById("minutes").innerText = String(m).padStart(2, '0');
             document.getElementById("seconds").innerText = String(s).padStart(2, '0');
-        }, 1000);
+        }
+        updateCountdownTick();
+        setInterval(updateCountdownTick, 1000);
+        document.addEventListener('dsku:deadline-updated', (e) => {
+            const parsed = new Date(e.detail).getTime();
+            if (!isNaN(parsed)) {
+                targetDate = parsed;
+                updateCountdownTick();
+            }
+        });
 
         // ─── FAQ ───
         function toggleFaq(btn) {
@@ -2363,37 +2440,58 @@ img, video, iframe, svg { max-width: 100%; }
   /* ── 4. FILTER + CARI BERITA ── */
   var firstCard = $('.news-card'), grid = firstCard && firstCard.parentElement;
   if (grid) {
-    var cards = $$('.news-card', grid), cats = [];
-    cards.forEach(function (c) {
-      var s = $('.img-wrap span', c), t = s ? s.textContent.trim() : '';
-      c.setAttribute('data-cat', t);
-      if (t && cats.indexOf(t) < 0) cats.push(t);
-    });
-    var active = 'Semua', q = '';
+    var active = 'Semua', q = '', chipBox, empty;
     var bar = document.createElement('div');
     bar.className = 'dsku-filter';
     bar.innerHTML = '<div class="dsku-chips" role="group" aria-label="Filter berita"></div>' +
       '<label class="dsku-search"><span class="sr-only">Cari berita</span><input type="search" placeholder="Cari berita..." autocomplete="off"></label>';
-    var chipBox = $('.dsku-chips', bar);
-    ['Semua'].concat(cats).forEach(function (name) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'dsku-chip'; b.textContent = name;
-      b.setAttribute('aria-pressed', name === 'Semua');
-      b.addEventListener('click', function () {
-        active = name;
-        $$('.dsku-chip', chipBox).forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-        run();
-      });
-      chipBox.appendChild(b);
-    });
-    var empty = document.createElement('div');
+    chipBox = $('.dsku-chips', bar);
+    empty = document.createElement('div');
     empty.className = 'dsku-empty';
     empty.textContent = 'Belum ada berita yang cocok. Coba kata kunci lain.';
     grid.parentNode.insertBefore(bar, grid);
     grid.parentNode.insertBefore(empty, grid.nextSibling);
     $('input', bar).addEventListener('input', function (e) { q = e.target.value.trim().toLowerCase(); run(); });
+
+    function bindCardImages(scope) {
+      $$('img', scope).forEach(function (img) {
+        if (img.dataset.dskuBound) return;
+        img.dataset.dskuBound = '1';
+        function fail() {
+          var w = img.parentNode;
+          img.style.display = 'none';
+          if (w) w.style.background = 'linear-gradient(135deg,#7c2d12,#d97706)';
+        }
+        img.addEventListener('error', fail);
+        if (img.complete && img.naturalWidth === 0) fail();
+      });
+    }
+
+    function rebuildFilterChips() {
+      var cards = $$('.news-card', grid), cats = [];
+      cards.forEach(function (c) {
+        var s = $('.img-wrap span', c), t = s ? s.textContent.trim() : '';
+        c.setAttribute('data-cat', t);
+        if (t && cats.indexOf(t) < 0) cats.push(t);
+      });
+      if (active !== 'Semua' && cats.indexOf(active) < 0) active = 'Semua';
+      chipBox.innerHTML = '';
+      ['Semua'].concat(cats).forEach(function (name) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'dsku-chip'; b.textContent = name;
+        b.setAttribute('aria-pressed', name === active);
+        b.addEventListener('click', function () {
+          active = name;
+          $$('.dsku-chip', chipBox).forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+          run();
+        });
+        chipBox.appendChild(b);
+      });
+      bindCardImages(grid);
+    }
+
     function run() {
-      var n = 0;
+      var cards = $$('.news-card', grid), n = 0;
       cards.forEach(function (c) {
         var ok = (active === 'Semua' || c.getAttribute('data-cat') === active) && (!q || c.textContent.toLowerCase().indexOf(q) > -1);
         c.style.display = ok ? '' : 'none';
@@ -2401,14 +2499,11 @@ img, video, iframe, svg { max-width: 100%; }
       });
       empty.classList.toggle('show', n === 0);
     }
-    /* gambar rusak → placeholder emas, kartu tetap tampil */
-    $$('img', grid).forEach(function (img) {
-      function fail() {
-        var w = img.parentNode; img.style.display = 'none';
-        w.style.background = 'linear-gradient(135deg,#7c2d12,#d97706)';
-      }
-      img.addEventListener('error', fail);
-      if (img.complete && img.naturalWidth === 0) fail();
+
+    rebuildFilterChips();
+    document.addEventListener('dsku:news-updated', function () {
+      rebuildFilterChips();
+      run();
     });
   }
 
@@ -2442,7 +2537,7 @@ img, video, iframe, svg { max-width: 100%; }
       lb.appendChild(b); return b;
     };
     var prev = mk('lb-prev', 'Foto sebelumnya', 'M15 19l-7-7 7-7'), next = mk('lb-next', 'Foto berikutnya', 'M9 5l7 7-7 7');
-    var list = function () { return $$('.news-card').filter(function (c) { return c.style.display !== 'none'; }).map(function (c) { return $('img', c); }); };
+    var list = function () { return $$('.news-card').filter(function (c) { return c.style.display !== 'none'; }).map(function (c) { return $('img', c); }).filter(Boolean); };
     var idx = function (l) { for (var i = 0; i < l.length; i++) if (l[i].src === lbImg.src) return i; return -1; };
     var sync = function () { var l = list(); prev.hidden = next.hidden = !(l.length > 1 && idx(l) > -1); };
     var step = function (n) {
@@ -2604,6 +2699,190 @@ img, video, iframe, svg { max-width: 100%; }
     new IntersectionObserver(function (entries) {
         entries.forEach(function (e) { kirim(e.isIntersecting ? 'playVideo' : 'pauseVideo'); });
     }, { threshold: 0.05 }).observe(hero);
+})();
+</script>
+
+<!-- ═══ SINKRONISASI DATA ADMIN (site-data.json + localStorage fallback) ═══ -->
+<script id="dsku-admin-sync">
+(function () {
+  'use strict';
+  const STORAGE_KEY = 'dsku-site';
+  const DEFAULT_DATA = {
+    announce: { on: false, text: '', link: '' },
+    news: [],
+    stats: { clubs: 50, members: 1200, mg: 200, bakor: 6 },
+    deadline: '2026-12-31T00:00',
+    heroVideo: 'TrFUkBY2dmk',
+    faq: [
+      { q: 'Bagaimana cara mendaftar Campore?', a: 'Klik menu "Pendaftaran" di atas dan isi formulir yang tersedia beserta bukti pembayaran.' },
+      { q: 'Dimana saya bisa mengunduh modul Pathfinder?', a: 'Modul dapat diakses melalui link Google Drive di bagian footer website ini.' },
+      { q: 'Bagaimana cara mendaftarkan club baru ke DSKU?', a: 'Anda dapat menghubungi admin Bakor PA Wilayah masing-masing atau klik tombol WhatsApp Admin untuk panduan pendaftaran resmi.' },
+      { q: 'Berapa batasan usia untuk Pathfinder?', a: 'Secara umum, anggota Pathfinder berusia antara 10 hingga 15 tahun (Kelas 5 SD sampai 3 SMP/9).' }
+    ]
+  };
+
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function safeUrl(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || /^images\//i.test(s) || /^\.\/images\//i.test(s) || /^\/images\//i.test(s)) {
+      return s;
+    }
+    return '';
+  }
+
+  function applyAdminData(raw) {
+    const data = {
+      ...DEFAULT_DATA,
+      ...(raw || {}),
+      announce: { ...DEFAULT_DATA.announce, ...((raw && raw.announce) || {}) },
+      stats: { ...DEFAULT_DATA.stats, ...((raw && raw.stats) || {}) },
+      news: Array.isArray(raw && raw.news) ? raw.news : DEFAULT_DATA.news,
+      faq: Array.isArray(raw && raw.faq) ? raw.faq : DEFAULT_DATA.faq
+    };
+
+    // 1. Pengumuman
+    const annBar = document.getElementById('dsku-announcement-bar');
+    const annText = document.getElementById('dsku-announcement-text');
+    const annLink = document.getElementById('dsku-announcement-link');
+    const annClose = document.getElementById('dsku-announcement-close');
+
+    if (annBar && annText) {
+      const aktif = Boolean(data.announce.on && data.announce.text && data.announce.text.trim());
+      annBar.hidden = !aktif;
+      annText.textContent = data.announce.text || '';
+      if (annLink) {
+        const cleanLink = /^https?:\/\//i.test(String(data.announce.link || '').trim())
+          ? String(data.announce.link).trim()
+          : '';
+        if (cleanLink) {
+          annLink.href = cleanLink;
+          annLink.hidden = false;
+        } else {
+          annLink.removeAttribute('href');
+          annLink.hidden = true;
+        }
+      }
+      if (annClose && !annClose.dataset.bound) {
+        annClose.dataset.bound = '1';
+        annClose.addEventListener('click', function () {
+          annBar.hidden = true;
+        });
+      }
+    }
+
+    // 2. Statistik DSKU
+    const statEls = document.querySelectorAll('#angka-dsku .stat-num');
+    const statValues = [
+      Number(data.stats.clubs ?? DEFAULT_DATA.stats.clubs),
+      Number(data.stats.members ?? DEFAULT_DATA.stats.members),
+      Number(data.stats.mg ?? DEFAULT_DATA.stats.mg),
+      Number(data.stats.bakor ?? DEFAULT_DATA.stats.bakor)
+    ];
+    statEls.forEach(function (el, idx) {
+      if (statValues[idx] !== undefined && !isNaN(statValues[idx])) {
+        el.dataset.count = String(statValues[idx]);
+        if (el.textContent && el.textContent.trim() !== '0') {
+          el.textContent = statValues[idx].toLocaleString('id-ID');
+        }
+      }
+    });
+
+    // 3. Batas Pendaftaran / Countdown
+    if (data.deadline) {
+      document.dispatchEvent(new CustomEvent('dsku:deadline-updated', { detail: data.deadline }));
+    }
+
+    // 4. Video Hero YouTube
+    const heroIframe = document.getElementById('hero-yt');
+    if (heroIframe && data.heroVideo) {
+      const vidId = String(data.heroVideo).trim();
+      if (vidId && !heroIframe.src.includes('/embed/' + vidId)) {
+        heroIframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vidId) +
+          '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + encodeURIComponent(vidId) +
+          '&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&fs=0&enablejsapi=1';
+      }
+    }
+
+    // 5. Berita Tambahan di Pathfinder News
+    const newsSection = document.getElementById('pathfinder-news');
+    const newsGrid = newsSection ? newsSection.querySelector('.grid') : null;
+    if (newsGrid) {
+      newsGrid.querySelectorAll('[data-admin-news="1"]').forEach(function (el) { el.remove(); });
+      const validNews = data.news.filter(function (n) { return n && (n.title || n.img); });
+      validNews.forEach(function (n) {
+        const title = esc(n.title || 'Berita DSKU');
+        const cat = esc(n.cat || 'DSKU');
+        const imgSrc = safeUrl(n.img);
+        const article = document.createElement('article');
+        article.className = 'news-card aos-animate';
+        article.setAttribute('data-admin-news', '1');
+        article.innerHTML =
+          '<div class="img-wrap">' +
+            (imgSrc
+              ? '<img src="' + esc(imgSrc) + '" alt="' + title + '" loading="lazy" class="cursor-pointer" onclick="openLightbox(this.src, \'' + title.replace(/'/g, '&#39;') + '\')">'
+              : '<div class="w-full h-full flex items-center justify-center text-white font-black text-xs uppercase tracking-widest" style="background:linear-gradient(135deg,#7c2d12,#d97706)">' + cat + '</div>') +
+            '<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>' +
+            '<span class="absolute top-4 left-4 text-[10px] font-black tracking-widest uppercase text-white px-3 py-1.5 rounded-lg" style="background:var(--red)">' + cat + '</span>' +
+          '</div>' +
+          '<div class="p-6">' +
+            '<h3 class="text-base font-bold text-gray-900 leading-snug hover:text-red-600 transition-colors">' + title + '</h3>' +
+          '</div>';
+        newsGrid.appendChild(article);
+      });
+      document.dispatchEvent(new CustomEvent('dsku:news-updated'));
+    }
+
+    // 6. FAQ
+    const faqSection = document.getElementById('tanya-jawab');
+    const faqList = faqSection ? faqSection.querySelector('.space-y-4') : null;
+    if (faqList && data.faq.length > 0) {
+      const validFaq = data.faq.filter(function (f) { return f && (f.q || f.a); });
+      if (validFaq.length > 0) {
+        faqList.innerHTML = validFaq.map(function (f, idx) {
+          const delayAttr = idx > 0 ? ' data-aos-delay="' + Math.min(idx * 100, 300) + '"' : '';
+          return '<div class="faq-item aos-animate" data-aos="fade-up"' + delayAttr + '>' +
+            '<button class="faq-btn" onclick="toggleFaq(this)">' +
+              '<span class="text-gray-800">' + esc(f.q) + '</span>' +
+              '<div class="faq-icon"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg></div>' +
+            '</button>' +
+            '<div class="faq-panel">' + esc(f.a) + '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+  }
+
+  async function syncSiteData() {
+    let localParsed = null;
+    try {
+      const rawLocal = localStorage.getItem(STORAGE_KEY);
+      if (rawLocal) localParsed = JSON.parse(rawLocal);
+    } catch (_) {}
+
+    if (localParsed) {
+      applyAdminData(localParsed);
+    }
+
+    try {
+      const res = await fetch('site-data.json?v=' + Date.now(), { cache: 'no-store' });
+      if (res.ok) {
+        const remoteParsed = await res.json();
+        applyAdminData(remoteParsed);
+      }
+    } catch (_) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncSiteData);
+  } else {
+    syncSiteData();
+  }
 })();
 </script>
 

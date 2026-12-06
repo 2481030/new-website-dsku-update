@@ -1,8 +1,8 @@
 /* Menambahkan tombol "Admin" (desktop + menu HP) ke navbar index.html tanpa mengubah isi file lain.
-   Juga memuat site-apply.js agar perubahan dari dashboard admin tampil di website. */
+   Juga memuat site-apply.js jika ada, serta memastikan sinkronisasi data admin tetap berjalan. */
 (function () {
   "use strict";
-  var ADMIN_URL = "admin-dsku.html";
+  var ADMIN_URL = "admin.html";
   var css = document.createElement("style");
   css.textContent =
     "#navbar .admin-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 18px;border-radius:999px;background:transparent;color:#fff!important;font-size:13px;font-weight:800;letter-spacing:.04em;border:1.5px solid rgba(255,255,255,.7);white-space:nowrap;transition:transform .2s,background .2s}" +
@@ -32,8 +32,10 @@
   }
 
   /* Terapkan data dari dashboard admin (opsional: aktif jika site-apply.js ada) */
-  var s = document.createElement("script");
-  s.src = "site-apply.js";
-  s.onerror = function () { s.remove(); };
-  document.body.appendChild(s);
+  if (document.body) {
+    var s = document.createElement("script");
+    s.src = "site-apply.js";
+    s.onerror = function () { s.remove(); };
+    document.body.appendChild(s);
+  }
 })();

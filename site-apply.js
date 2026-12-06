@@ -1,20 +1,164 @@
-/* Opsional: membaca site-data.json dan menerapkannya ke index.html. Muat di akhir <body>, setelah semua script. */
-(async()=>{
-const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let d;try{const r=await fetch("site-data.json?t="+Date.now(),{cache:"no-store"});if(r.ok)d=await r.json()}catch{}
-try{if(sessionStorage.getItem("dsku-admin")){const l=JSON.parse(localStorage.getItem("dsku-site"));if(l)d=l}}catch{}
-if(!d)return;
-if(d.stats){const k=["clubs","members","mg","bakor"];document.querySelectorAll(".stat-num").forEach((e,i)=>{if(d.stats[k[i]]!=null)e.dataset.count=d.stats[k[i]]})}
-if(d.deadline){const t=new Date(d.deadline).getTime(),p=n=>String(n).padStart(2,"0");
- const tick=()=>{const x=Math.max(t-Date.now(),0);[["days",864e5,1e9],["hours",36e5,24],["minutes",6e4,60],["seconds",1e3,60]].forEach(([id,u,m])=>{const e=document.getElementById(id);if(e)e.innerText=p(Math.floor(x/u)%m)})};
- setTimeout(()=>setInterval(tick,1000),50);tick()}
-if(d.faq?.length){const c=$("#tanya-jawab .space-y-4");if(c&&window.toggleFaq){c.innerHTML=d.faq.map(f=>`<div class="faq-item"><button class="faq-btn" type="button"><span class="text-gray-800">${esc(f.q)}</span><div class="faq-icon"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg></div></button><div class="faq-panel">${esc(f.a)}</div></div>`).join("");c.querySelectorAll(".faq-btn").forEach(b=>b.onclick=()=>toggleFaq(b))}}
-if(d.news?.length){const g=$(".news-card")?.parentElement;d.news.filter(n=>n.title).forEach(n=>{if(!g)return;const a=document.createElement("article");a.className="news-card";
- a.innerHTML=`<div class="img-wrap"><img src="${esc(n.img)}" alt="${esc(n.title)}" loading="lazy" class="cursor-pointer"><div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div><span class="absolute top-4 left-4 text-[10px] font-black tracking-widest uppercase text-white px-3 py-1.5 rounded-lg" style="background:var(--red)">${esc(n.cat||"DSKU")}</span></div><div class="p-6"><h3 class="text-base font-bold text-gray-900 leading-snug">${esc(n.title)}</h3></div>`;
- a.querySelector("img").onclick=e=>window.openLightbox?.(e.target.src,n.title);g.appendChild(a)})}
-if(d.heroVideo){const f=$("#hero-yt");if(f&&/^[\w-]{6,20}$/.test(d.heroVideo))f.src=f.src.replace(/embed\/[\w-]+/,"embed/"+d.heroVideo).replace(/playlist=[\w-]+/,"playlist="+d.heroVideo)}
-if(d.announce?.on&&d.announce.text){const b=document.createElement("div");b.setAttribute("role","status");
- b.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:55;background:linear-gradient(135deg,#f0c24b,#b8860b);color:#17120a;padding:10px 56px 10px 16px;font:700 13px Outfit,sans-serif;text-align:center";
- b.innerHTML=(d.announce.link?`<a href="${esc(d.announce.link)}" style="color:inherit;text-decoration:underline">${esc(d.announce.text)}</a>`:esc(d.announce.text))+'<button type="button" aria-label="Tutup pengumuman" style="position:absolute;right:12px;top:4px;font-size:22px;background:none;border:0;color:inherit;cursor:pointer">&times;</button>';
- b.querySelector("button").onclick=()=>b.remove();document.body.appendChild(b)}
+/* Membaca site-data.json dan menerapkannya ke index.html agar perubahan terlihat oleh pengunjung. */
+(async () => {
+  if (window.__dskuSiteApplied) return;
+  window.__dskuSiteApplied = true;
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) =>
+    String(v ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+    );
+
+  const safeHref = (url) => {
+    const u = String(url ?? "").trim();
+    if (!u) return "";
+    if (/^(https?:\/\/|\/|\.\/|\.\.\/|#)/i.test(u)) return u;
+    return "";
+  };
+
+  const safeImgSrc = (url) => {
+    const u = String(url ?? "").trim();
+    if (!u) return "";
+    if (/^(https?:\/\/|\/|\.\/|\.\.\/|images\/)/i.test(u)) return u;
+    return "";
+  };
+
+  let d = null;
+  try {
+    const r = await fetch("site-data.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) d = await r.json();
+  } catch {}
+
+  try {
+    const exp = Number(sessionStorage.getItem("dsku-admin") || 0);
+    if (exp > Date.now()) {
+      const l = JSON.parse(localStorage.getItem("dsku-site") || "null");
+      if (l && typeof l === "object") d = { ...d, ...l };
+    }
+  } catch {}
+
+  if (!d || typeof d !== "object") return;
+
+  /* 1. Statistik */
+  if (d.stats && typeof d.stats === "object") {
+    const keys = ["clubs", "members", "mg", "bakor"];
+    document.querySelectorAll(".stat-num").forEach((el, i) => {
+      const key = keys[i];
+      if (key && d.stats[key] != null && d.stats[key] !== "") {
+        const val = Number(d.stats[key]);
+        if (!Number.isNaN(val)) {
+          el.dataset.count = String(val);
+          el.textContent = val.toLocaleString("id-ID");
+        }
+      }
+    });
+  }
+
+  /* 2. Countdown batas pendaftaran */
+  if (d.deadline) {
+    const target = new Date(d.deadline).getTime();
+    if (!Number.isNaN(target)) {
+      if (window.__dskuCountdownTimer) clearInterval(window.__dskuCountdownTimer);
+      const pad = (n) => String(n).padStart(2, "0");
+      const tick = () => {
+        const diff = Math.max(target - Date.now(), 0);
+        const units = [
+          ["days", 86400000, 1e9],
+          ["hours", 3600000, 24],
+          ["minutes", 60000, 60],
+          ["seconds", 1000, 60],
+        ];
+        units.forEach(([id, unit, mod]) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = pad(Math.floor(diff / unit) % mod);
+        });
+      };
+      tick();
+      window.__dskuCountdownTimer = setInterval(tick, 1000);
+    }
+  }
+
+  /* 3. FAQ */
+  if (Array.isArray(d.faq) && d.faq.length) {
+    const c = $("#tanya-jawab .space-y-4");
+    const validFaq = d.faq.filter((f) => f && (f.q || f.a));
+    if (c && validFaq.length) {
+      c.innerHTML = validFaq
+        .map(
+          (f) => `<div class="faq-item"><button class="faq-btn" type="button"><span class="text-gray-800">${esc(f.q)}</span><div class="faq-icon"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg></div></button><div class="faq-panel">${esc(f.a)}</div></div>`
+        )
+        .join("");
+      c.querySelectorAll(".faq-btn").forEach((b) => {
+        b.onclick = () => {
+          if (typeof window.toggleFaq === "function") {
+            window.toggleFaq(b);
+          } else {
+            const panel = b.nextElementSibling;
+            if (panel) panel.classList.toggle("open");
+          }
+        };
+      });
+    }
+  }
+
+  /* 4. Berita tambahan */
+  if (Array.isArray(d.news) && d.news.length) {
+    const grid = $(".news-card")?.parentElement;
+    const validNews = d.news.filter((n) => n && String(n.title || "").trim());
+    if (grid && validNews.length) {
+      grid.querySelectorAll('[data-admin-news="1"]').forEach((el) => el.remove());
+      validNews.forEach((n) => {
+        const art = document.createElement("article");
+        art.className = "news-card";
+        art.setAttribute("data-admin-news", "1");
+        const imgSrc = safeImgSrc(n.img);
+        const imgHtml = imgSrc
+          ? `<img src="${esc(imgSrc)}" alt="${esc(n.title)}" loading="lazy" class="cursor-pointer">`
+          : `<div class="w-full h-48 bg-stone-200 flex items-center justify-center text-stone-500 text-xs font-semibold">Tanpa Foto</div>`;
+
+        art.innerHTML = `<div class="img-wrap">${imgHtml}<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div><span class="absolute top-4 left-4 text-[10px] font-black tracking-widest uppercase text-white px-3 py-1.5 rounded-lg" style="background:var(--red)">${esc(n.cat || "DSKU")}</span></div><div class="p-6"><h3 class="text-base font-bold text-gray-900 leading-snug">${esc(n.title)}</h3></div>`;
+
+        const imgEl = art.querySelector("img");
+        if (imgEl) {
+          imgEl.onclick = (e) => window.openLightbox?.(e.target.src, n.title);
+        }
+        grid.appendChild(art);
+      });
+    }
+  }
+
+  /* 5. Video Hero */
+  if (d.heroVideo) {
+    const vid = String(d.heroVideo).trim();
+    const frame = $("#hero-yt");
+    if (frame && /^[\w-]{6,20}$/.test(vid)) {
+      const baseSrc = frame.getAttribute("src") || "";
+      if (baseSrc.includes("embed/")) {
+        frame.src = baseSrc
+          .replace(/embed\/[\w-]+/, "embed/" + vid)
+          .replace(/playlist=[\w-]+/, "playlist=" + vid);
+      }
+    }
+  }
+
+  /* 6. Bar Pengumuman */
+  $("#dsku-announce-bar")?.remove();
+  if (d.announce && d.announce.on && String(d.announce.text || "").trim()) {
+    const bar = document.createElement("div");
+    bar.id = "dsku-announce-bar";
+    bar.setAttribute("role", "status");
+    bar.style.cssText =
+      "position:fixed;left:0;right:0;bottom:0;z-index:55;background:linear-gradient(135deg,#f0c24b,#b8860b);color:#17120a;padding:10px 56px 10px 16px;font:700 13px Outfit,sans-serif;text-align:center;box-shadow:0 -4px 16px rgba(0,0,0,.18)";
+
+    const href = safeHref(d.announce.link);
+    const contentHtml = href
+      ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${esc(d.announce.text)}</a>`
+      : esc(d.announce.text);
+
+    bar.innerHTML =
+      contentHtml +
+      '<button type="button" aria-label="Tutup pengumuman" style="position:absolute;right:12px;top:4px;font-size:22px;line-height:1;background:none;border:0;color:inherit;cursor:pointer">&times;</button>';
+    bar.querySelector("button").onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  }
 })();
