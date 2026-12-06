@@ -319,8 +319,9 @@ function normalizeData(raw){
 let M;
 try{M=normalizeData(JSON.parse(localStorage.getItem(KEY)||"{}"))}catch{M=normalizeData(D)}
 
-/* Cache file gambar dari folder lokal yang dipilih pengguna */
+/* Cache file gambar dari folder lokal yang dipilih pengguna & handle folder terhubung */
 let folderFiles=[];
+let dirHandle=null;
 
 /* PROFESSIONAL TOAST NOTIFICATION ENGINE */
 const TOAST_ICONS={
@@ -417,6 +418,83 @@ async function pullRemoteData(){
       if(!$("#av").hidden)draw();
     }
   }catch{}
+}
+
+async function connectLocalFolder(){
+  if(typeof window.showDirectoryPicker==="function"){
+    try{
+      const handle=await window.showDirectoryPicker({mode:"readwrite"});
+      dirHandle=handle;
+      const entries=[];
+      for await(const[name,entry] of handle.entries()){
+        if(entry.kind==="file"&&/\.(png|jpe?g|webp|gif|svg)$/i.test(name)){
+          const file=await entry.getFile();
+          entries.push({
+            name,
+            relPath:`images/${name}`,
+            url:URL.createObjectURL(file),
+            fileHandle:entry
+          });
+        }
+      }
+      folderFiles.forEach(x=>URL.revokeObjectURL(x.url));
+      folderFiles=entries;
+      draw();
+      notify("Folder Terhubung",`Folder "${handle.name}" terhubung (${folderFiles.length} foto terdeteksi).`,"success");
+      return true;
+    }catch(err){
+      if(err?.name==="AbortError"){
+        notify("Dibatalkan","Pemilihan folder dibatalkan.","info");
+        return false;
+      }
+      notify("Akses Folder Dibatasi","Membuka pemilih folder standar browser.","warning");
+    }
+  }
+  $("#dir-pick")?.click();
+  return false;
+}
+
+async function sendImageToFolder(idx,file){
+  if(!file)return;
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const relPath=`images/${safeName}`;
+
+  if(dirHandle&&typeof dirHandle.getFileHandle==="function"){
+    try{
+      const perm=await dirHandle.requestPermission({mode:"readwrite"});
+      if(perm==="granted"){
+        const targetHandle=await dirHandle.getFileHandle(safeName,{create:true});
+        const writable=await targetHandle.createWritable();
+        await writable.write(await file.arrayBuffer());
+        await writable.close();
+
+        const objUrl=URL.createObjectURL(file);
+        folderFiles=folderFiles.filter(f=>f.relPath!==relPath);
+        folderFiles.push({name:safeName,relPath,url:objUrl,fileHandle:targetHandle});
+
+        M.news[idx].mode="folder";
+        M.news[idx].img=relPath;
+        mark(true);
+        draw();
+        notify("Gambar Dikirim ke Folder",`"${safeName}" tersimpan ke folder "${dirHandle.name}".`,"success");
+        return;
+      }
+    }catch{}
+  }
+
+  const objUrl=URL.createObjectURL(file);
+  folderFiles=folderFiles.filter(f=>f.relPath!==relPath);
+  folderFiles.push({name:safeName,relPath,url:objUrl});
+  M.news[idx].mode="folder";
+  M.news[idx].img=relPath;
+  mark(true);
+  draw();
+
+  const dl=document.createElement("a");
+  dl.href=objUrl;
+  dl.download=safeName;
+  dl.click();
+  notify("Gambar Disiapkan",`Lokasi diset ke "${relPath}". Letakkan file "${safeName}" ke folder images/ lalu push ke GitHub.`,"info");
 }
 
 addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
@@ -519,9 +597,9 @@ function renderNewsRow(n,i){
   const mode=n.mode==="link"?"link":"folder";
   const previewSrc=resolvePreviewSrc(n);
   const folderOptions=folderFiles.length
-    ? `<option value="">-- Pilih file dari folder yang dibuka --</option>` +
+    ? `<option value="">-- Pilih file dari folder terhubung --</option>` +
       folderFiles.map(f=>`<option value="${esc(f.relPath)}" ${n.img===f.relPath?"selected":""}>${esc(f.relPath)}</option>`).join("")
-    : `<option value="">Belum ada folder dipilih (klik "Buka Folder Foto")</option>`;
+    : `<option value="">Belum ada folder dipilih (klik "Hubungkan Folder")</option>`;
 
   return `
     <div class="row" data-news-row="${i}">
@@ -540,6 +618,18 @@ function renderNewsRow(n,i){
         </div>
 
         ${mode==="folder" ? `
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px">
+            <button type="button" class="btn sm" data-connect-dir="1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Hubungkan Folder
+            </button>
+            <label class="btn sm p" style="cursor:pointer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Kirim Gambar ke Folder
+              <input type="file" accept="image/*" data-send-img="${i}" hidden>
+            </label>
+            <span class="mut" style="margin:0">${dirHandle?`Folder: <b>${esc(dirHandle.name)}</b>`:"Belum terhubung ke folder"}</span>
+          </div>
           <label style="margin-top:4px">Pilih file dari folder lokal
             <select data-pick-folder="${i}">${folderOptions}</select>
           </label>
@@ -620,12 +710,12 @@ function draw(){
             <p class="mut" style="margin:0">Pilih mode <b>Folder</b> untuk file dari folder Anda, atau <b>Link</b> untuk URL gambar.</p>
           </div>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="dir-status ${folderFiles.length?"ready":""}">${folderFiles.length?`${folderFiles.length} foto terdeteksi di folder`:"Folder lokal belum dipilih"}</span>
-            <label class="btn sm" style="cursor:pointer">
+            <span class="dir-status ${folderFiles.length||dirHandle?"ready":""}">${dirHandle?`Terhubung: ${esc(dirHandle.name)} (${folderFiles.length} foto)`:(folderFiles.length?`${folderFiles.length} foto terdeteksi di folder`:"Folder lokal belum dipilih")}</span>
+            <button type="button" class="btn sm" data-connect-dir="1">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              Buka Folder Foto
-              <input id="dir-pick" type="file" webkitdirectory directory multiple accept="image/*" hidden>
-            </label>
+              Hubungkan Folder
+            </button>
+            <input id="dir-pick" type="file" webkitdirectory directory multiple accept="image/*" hidden>
           </div>
         </div>
         <div id="news-list">
@@ -733,7 +823,7 @@ $("#panel").addEventListener("input",e=>{
   }
 });
 
-$("#panel").addEventListener("change",e=>{
+$("#panel").addEventListener("change",async e=>{
   if(e.target.id==="dir-pick"){
     const files=[...e.target.files].filter(f=>f.type.startsWith("image/"));
     folderFiles.forEach(x=>URL.revokeObjectURL(x.url));
@@ -747,6 +837,16 @@ $("#panel").addEventListener("change",e=>{
     });
     draw();
     notify("Folder Foto Dimuat",`${folderFiles.length} file gambar siap dipilih untuk berita.`,folderFiles.length?"success":"warning");
+    e.target.value="";
+    return;
+  }
+
+  if(e.target.dataset.sendImg!==undefined){
+    const idx=+e.target.dataset.sendImg;
+    const file=e.target.files?.[0];
+    if(file){
+      await sendImageToFolder(idx,file);
+    }
     e.target.value="";
     return;
   }
@@ -784,6 +884,12 @@ $("#panel").addEventListener("change",e=>{
 });
 
 $("#panel").addEventListener("click",async e=>{
+  const connectBtn=e.target.closest("[data-connect-dir]");
+  if(connectBtn){
+    await connectLocalFolder();
+    return;
+  }
+
   const modeBtn=e.target.closest("[data-mode]");
   if(modeBtn){
     const[idx,newMode]=modeBtn.dataset.mode.split(":");
